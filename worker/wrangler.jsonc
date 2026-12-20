@@ -1,0 +1,21 @@
+{
+  "name": "ithal-worker",
+  "main": "src/index.js",
+  "compatibility_date": "2024-01-01",
+
+  "vars": {
+    // Environment variables set in Cloudflare dashboard or wrangler secrets
+    // "SUPABASE_URL": "https://your-supabase-project.supabase.co",
+    // "SUPABASE_SERVICE_ROLE_KEY": "your-supabase-service-role-key",
+    // "ADMIN_PASSWORD": "admin",
+    "R2_PUBLIC_URL": "https://pub-b0e94f98a59b40b98acecdf8633e7b5e.r2.dev"
+  },
+
+  // Cloudflare R2 Bucket Binding
+  "r2_buckets": [
+    {
+      "binding": "R2_BUCKET",
+      "bucket_name": "ithal"
+    }
+  ]
+}
