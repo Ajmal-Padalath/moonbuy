@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ShoppingBag, Loader2, ShieldCheck, Smartphone, ExternalLink, UserCheck, UserX, X, LogIn } from 'lucide-react';
+import { ShoppingBag, Loader2, ShieldCheck, ExternalLink, UserCheck, UserX, X, LogIn } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useCart } from '@/contexts/CartContext';
@@ -312,52 +312,6 @@ export default function CheckoutPage() {
                                         <label htmlFor="notes" style={{ display: 'block', fontFamily: 'Poppins, sans-serif', fontSize: '0.75rem', fontWeight: 600, color: '#333333', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Order Notes (Optional)</label>
                                         <textarea id="notes" rows={3} value={formData.notes} onChange={e => setFormData({ ...formData, notes: e.target.value })} className="input-luxury" placeholder="Special instructions or gift notes"/>
                                     </div>
-                                </div>
-                            </div>
-
-                            {/* Payment Section */}
-                            <div className="bg-white p-5 sm:p-10 rounded-2xl border border-[#FAF9F7] shadow-sm">
-                                <h2 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.75rem', fontWeight: 500, color: 'var(--color-primary)', marginBottom: '1.5rem', borderBottom: '1px solid #E8E4DE', paddingBottom: '0.75rem' }}>
-                                    Payment Method
-                                </h2>
-
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', border: '1.5px solid #5F259F', padding: '1.75rem', borderRadius: '1rem', backgroundColor: '#F9F5FF' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                            <div style={{ backgroundColor: '#5F259F', color: 'white', padding: '0.5rem 0.85rem', borderRadius: '0.5rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                                                <Smartphone size={18}/>
-                                                PhonePe / UPI Gateway
-                                            </div>
-                                            <span style={{ fontSize: '0.75rem', backgroundColor: '#E8D5FF', color: '#5F259F', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Fast & Instant</span>
-                                        </div>
-                                        <ShieldCheck size={24} style={{ color: '#5F259F' }}/>
-                                    </div>
-
-                                    <p style={{ fontSize: '0.85rem', fontFamily: 'Poppins, sans-serif', color: '#444444', lineHeight: 1.5 }}>
-                                        When you click <strong>"Pay via PhonePe ({formatPrice(netTotal)})"</strong>, your order details will be saved in Supabase and you will be redirected to complete your payment securely via <strong>PhonePe / GPay / UPI</strong>.
-                                    </p>
-
-                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.75rem', fontFamily: 'Poppins, sans-serif', color: '#666666' }}>
-                                        <span style={{ background: 'white', padding: '0.25rem 0.625rem', borderRadius: '0.375rem', border: '1px solid #E5D5F5', fontWeight: 500 }}>📱 PhonePe App</span>
-                                        <span style={{ background: 'white', padding: '0.25rem 0.625rem', borderRadius: '0.375rem', border: '1px solid #E5D5F5', fontWeight: 500 }}>💳 GPay</span>
-                                        <span style={{ background: 'white', padding: '0.25rem 0.625rem', borderRadius: '0.375rem', border: '1px solid #E5D5F5', fontWeight: 500 }}>🔹 Paytm</span>
-                                        <span style={{ background: 'white', padding: '0.25rem 0.625rem', borderRadius: '0.375rem', border: '1px solid #E5D5F5', fontWeight: 500 }}>🏦 Cards & Netbanking</span>
-                                    </div>
-
-                                    {/* Secondary Submit Button for Mobile & Desktop */}
-                                    <button type="submit" disabled={isSubmitting || isShippingLoading} className="btn-primary" style={{ width: '100%', padding: '0.95rem', backgroundColor: '#5F259F', borderColor: '#5F259F', marginTop: '0.5rem', fontSize: '0.95rem' }}>
-                                        {isSubmitting ? (
-                                            <>
-                                                <Loader2 size={16} className="animate-spin"/>
-                                                Saving Order & Launching PhonePe...
-                                            </>
-                                        ) : (
-                                            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: 600 }}>
-                                                Place Order / Pay ({formatPrice(netTotal)})
-                                                <ExternalLink size={16}/>
-                                            </span>
-                                        )}
-                                    </button>
                                 </div>
                             </div>
                         </form>

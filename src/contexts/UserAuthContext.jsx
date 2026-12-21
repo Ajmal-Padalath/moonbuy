@@ -129,7 +129,7 @@ export function UserAuthProvider({ children }) {
             if (error) throw error;
 
             if (data?.user) {
-                await syncCustomerProfile(data.user, fullName, cleanPhone);
+                await syncCustomerProfile(data.user);
             }
 
             localStorage.removeItem(PHONE_SESSION_KEY);
