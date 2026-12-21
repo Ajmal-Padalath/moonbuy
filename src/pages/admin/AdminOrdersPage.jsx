@@ -341,6 +341,30 @@ export default function AdminOrdersPage() {
                             </div>
                         )}
 
+                        {/* Order Amount Breakdown */}
+                        {(() => {
+                            const shippingAmt = Number(selectedOrder.shipping_charge) || 0;
+                            const subtotalAmt = selectedOrder.subtotal != null ? Number(selectedOrder.subtotal) : Math.max(0, (Number(selectedOrder.total) || 0) - shippingAmt);
+                            return (
+                                <div style={{ borderTop: '1px solid #F0EDE8', paddingTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.78rem', fontFamily: 'Poppins, sans-serif' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#666666' }}>
+                                        <span>Product Subtotal</span>
+                                        <span style={{ fontWeight: 500, color: '#2E231C' }}>{formatPrice(subtotalAmt)}</span>
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#666666' }}>
+                                        <span>Shipping Charge</span>
+                                        <span style={{ fontWeight: 500, color: shippingAmt === 0 ? '#2E7D32' : '#2E231C' }}>
+                                            {shippingAmt === 0 ? `Free (${formatPrice(0)})` : formatPrice(shippingAmt)}
+                                        </span>
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed #E8E4DE', paddingTop: '0.4rem', marginTop: '0.15rem', fontWeight: 650, color: '#2E231C' }}>
+                                        <span>Grand Total</span>
+                                        <span style={{ color: '#C8A24F' }}>{formatPrice(selectedOrder.total)}</span>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
                         {/* Screenshot upload proof preview */}
                         <div style={{ borderTop: '1px solid #FAF9F7', paddingTop: '1rem' }}>
                             <p style={{ display: 'block', fontSize: '0.72rem', fontWeight: 600, color: '#333333', textTransform: 'uppercase', fontFamily: 'Poppins, sans-serif', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>

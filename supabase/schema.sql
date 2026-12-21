@@ -99,25 +99,42 @@ CREATE POLICY "Allow public select on order_items" ON public.order_items FOR SEL
 -- Function to insert or update public.customers on auth signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
+DECLARE
+    resolved_name TEXT;
+    resolved_phone TEXT;
 BEGIN
+    resolved_name := COALESCE(
+        NULLIF(TRIM(new.raw_user_meta_data->>'full_name'), ''),
+        NULLIF(TRIM(new.raw_user_meta_data->>'name'), ''),
+        split_part(new.email, '@', 1)
+    );
+
+    resolved_phone := NULLIF(TRIM(COALESCE(
+        NULLIF(new.phone, ''),
+        new.raw_user_meta_data->>'phone',
+        new.raw_user_meta_data->>'phone_number',
+        ''
+    )), '');
+
     INSERT INTO public.customers (id, name, email, phone)
     VALUES (
         new.id,
-        COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+        resolved_name,
         new.email,
-        new.phone
+        resolved_phone
     )
     ON CONFLICT (email) DO UPDATE SET
-        name = EXCLUDED.name,
+        name = COALESCE(NULLIF(TRIM(EXCLUDED.name), ''), public.customers.name),
+        phone = COALESCE(NULLIF(TRIM(EXCLUDED.phone), ''), public.customers.phone),
         updated_at = timezone('utc'::text, now());
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Trigger firing on every new user in auth.users
+-- Trigger firing on every new or updated user in auth.users
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
-    AFTER INSERT ON auth.users
+    AFTER INSERT OR UPDATE OF raw_user_meta_data, phone ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 -- ====================================================================
@@ -169,6 +186,12 @@ CREATE POLICY "Allow public delete on products" ON public.products FOR DELETE US
 DROP POLICY IF EXISTS "Allow public select on customers" ON public.customers;
 CREATE POLICY "Allow public select on customers" ON public.customers FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Allow public insert on customers" ON public.customers;
+CREATE POLICY "Allow public insert on customers" ON public.customers FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow public update on customers" ON public.customers;
+CREATE POLICY "Allow public update on customers" ON public.customers FOR UPDATE USING (true);
+
 -- ====================================================================
 -- 7. CATEGORIES TABLE & RLS
 -- ====================================================================
@@ -201,3 +224,27 @@ CREATE POLICY "Allow public update on categories" ON public.categories FOR UPDAT
 
 DROP POLICY IF EXISTS "Allow public delete on categories" ON public.categories;
 CREATE POLICY "Allow public delete on categories" ON public.categories FOR DELETE USING (true);
+
+-- 8. SHIPPING SETTINGS TABLE & RLS
+CREATE TABLE IF NOT EXISTS public.shipping_settings (
+    id TEXT PRIMARY KEY DEFAULT 'default',
+    shipping_charge NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    label TEXT NOT NULL DEFAULT 'Shipping Charge',
+    is_enabled BOOLEAN NOT NULL DEFAULT true,
+    updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+INSERT INTO public.shipping_settings (id, shipping_charge, label, is_enabled)
+VALUES ('default', 0.00, 'Shipping Charge', true)
+ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.shipping_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow public read on shipping_settings" ON public.shipping_settings;
+CREATE POLICY "Allow public read on shipping_settings" ON public.shipping_settings FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Allow public insert on shipping_settings" ON public.shipping_settings;
+CREATE POLICY "Allow public insert on shipping_settings" ON public.shipping_settings FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow public update on shipping_settings" ON public.shipping_settings;
+CREATE POLICY "Allow public update on shipping_settings" ON public.shipping_settings FOR UPDATE USING (true);

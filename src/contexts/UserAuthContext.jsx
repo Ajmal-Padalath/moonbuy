@@ -18,6 +18,43 @@ function getStoredPhoneSession() {
     return null;
 }
 
+async function syncCustomerProfile(userObj, explicitName = '', explicitPhone = '') {
+    if (!userObj?.email) return;
+    const resolvedName = (
+        explicitName ||
+        userObj.user_metadata?.full_name ||
+        userObj.user_metadata?.name ||
+        userObj.email.split('@')[0]
+    ).trim();
+    const resolvedPhone = normalizePhone(
+        explicitPhone ||
+        userObj.user_metadata?.phone ||
+        userObj.user_metadata?.phone_number ||
+        userObj.phone ||
+        ''
+    );
+
+    try {
+        const { data: existing } = await supabase
+            .from('customers')
+            .select('id, name, phone')
+            .eq('email', userObj.email)
+            .maybeSingle();
+
+        const payload = {
+            id: existing?.id || userObj.id,
+            name: resolvedName || existing?.name || 'Customer',
+            email: userObj.email,
+            phone: resolvedPhone || existing?.phone || null,
+            updated_at: new Date().toISOString(),
+        };
+
+        await supabase.from('customers').upsert([payload], { onConflict: 'email' });
+    } catch (syncErr) {
+        console.warn('Customer profile sync note:', syncErr?.message);
+    }
+}
+
 export function UserAuthProvider({ children }) {
     const [supabaseUser, setSupabaseUser] = useState(null);
     const [phoneUser, setPhoneUser] = useState(() => getStoredPhoneSession());
@@ -40,6 +77,7 @@ export function UserAuthProvider({ children }) {
             if (newSession?.user) {
                 localStorage.removeItem(PHONE_SESSION_KEY);
                 setPhoneUser(null);
+                syncCustomerProfile(newSession.user);
             }
             setIsLoading(false);
         });
@@ -64,6 +102,10 @@ export function UserAuthProvider({ children }) {
             });
             if (error) throw error;
 
+            if (data?.user) {
+                await syncCustomerProfile(data.user, fullName, cleanPhone);
+            }
+
             localStorage.removeItem(PHONE_SESSION_KEY);
             setPhoneUser(null);
             toast.success('Account created successfully!');
@@ -85,6 +127,10 @@ export function UserAuthProvider({ children }) {
                 password,
             });
             if (error) throw error;
+
+            if (data?.user) {
+                await syncCustomerProfile(data.user, fullName, cleanPhone);
+            }
 
             localStorage.removeItem(PHONE_SESSION_KEY);
             setPhoneUser(null);

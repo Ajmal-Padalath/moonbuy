@@ -3,7 +3,7 @@ import {
     CATEGORIES,
     getCategoryBySlug,
 } from '@/data/products';
-import { ordersApi, dashboardApi, productsApi, categoriesApi, customersApi } from '@/services/api';
+import { ordersApi, dashboardApi, productsApi, categoriesApi, customersApi, shippingApi } from '@/services/api';
 
 function getFallbackCategories(filters = {}) {
     let list = CATEGORIES.map((c, idx) => ({
@@ -311,5 +311,43 @@ export function useDashboardStats() {
     return useQuery({
         queryKey: ['dashboardStats'],
         queryFn: () => dashboardApi.getStats(),
+    });
+}
+
+// ============================================
+// SHIPPING SETTINGS HOOKS
+// ============================================
+export function useShippingSettings() {
+    return useQuery({
+        queryKey: ['shippingSettings'],
+        queryFn: async () => {
+            const res = await shippingApi.getSettings();
+            const row = res?.data || {};
+            const rawCharge = Math.max(0, Number(row.shipping_charge) || 0);
+            const isEnabled = row.is_enabled !== false;
+            return {
+                shippingCharge: isEnabled ? rawCharge : 0,
+                rawCharge,
+                label: (row.label || 'Shipping Charge').trim() || 'Shipping Charge',
+                isEnabled,
+                tableMissing: !!res?.tableMissing,
+                updatedAt: row.updated_at || null,
+                error: res?.error || null,
+            };
+        },
+        staleTime: 1000 * 30,
+        refetchOnWindowFocus: true,
+    });
+}
+
+export function useUpdateShippingSettings() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: shippingApi.updateSettings,
+        onSuccess: (res) => {
+            if (res?.success) {
+                queryClient.invalidateQueries({ queryKey: ['shippingSettings'] });
+            }
+        },
     });
 }

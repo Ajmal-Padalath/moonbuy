@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Lock, Mail, User, Phone, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useUserAuth } from '@/contexts/UserAuthContext';
+import { normalizePhone } from '@/lib/utils';
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
     const { signIn, signUp, signInWithPhone, signInWithGoogle } = useUserAuth();
@@ -27,7 +29,13 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
             if (mode === 'login') {
                 await signIn(email, password);
             } else if (mode === 'register') {
-                await signUp(email, password, name, phone);
+                const cleanPhone = normalizePhone(phone);
+                if (!cleanPhone || cleanPhone.length < 10) {
+                    toast.error('Please enter a valid 10-digit mobile number.');
+                    setIsSubmitting(false);
+                    return;
+                }
+                await signUp(email, password, name, cleanPhone);
             } else if (mode === 'phone') {
                 await signInWithPhone(phone);
             }
@@ -195,13 +203,13 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
                         {(mode === 'register' || mode === 'phone') && (
                             <div>
                                 <label style={{ display: 'block', fontFamily: 'Poppins, sans-serif', fontSize: '0.7rem', fontWeight: 600, color: '#444444', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>
-                                    Phone Number {mode === 'phone' ? '*' : '(Links your orders)'}
+                                    Phone Number *
                                 </label>
                                 <div style={{ position: 'relative' }}>
                                     <Phone size={16} style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)', color: '#C8A24F' }} />
                                     <input
                                         type="tel"
-                                        required={mode === 'phone'}
+                                        required
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
                                         placeholder="10-digit mobile number"

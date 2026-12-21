@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, ClipboardList, Package, Tags, Users, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, Package, Tags, Truck, Users, LogOut, Menu, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAdminAuth } from '@/contexts/AdminAuthContext';
 
@@ -19,6 +19,7 @@ export default function AdminLayout() {
         { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
         { label: 'Products', path: '/admin/products', icon: Package },
         { label: 'Categories', path: '/admin/categories', icon: Tags },
+        { label: 'Shipping', path: '/admin/shipping', icon: Truck },
         { label: 'Orders', path: '/admin/orders', icon: ClipboardList },
         { label: 'Customers', path: '/admin/customers', icon: Users },
     ];

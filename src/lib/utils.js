@@ -127,11 +127,16 @@ export function buildOrderWhatsAppUrl(order, statusOverride) {
         ? `\n\n*Items:*\n${items.map(it => `• ${it.product_name} (x${it.quantity}) - ${formatPrice(it.total || it.price * it.quantity)}`).join('\n')}`
         : '';
 
+    const shippingAmt = Number(order.shipping_charge) || 0;
+    const subtotalAmt = order.subtotal != null ? Number(order.subtotal) : Math.max(0, (Number(order.total) || 0) - shippingAmt);
+
     const message = [
         `Hi ${order.customer_name || 'there'},`,
         `Your ITHAL order *#${order.order_number}* ${statusText}.`,
         itemsList,
-        `\n*Total Amount:* ${formatPrice(order.total || 0)}`,
+        `\n*Product Subtotal:* ${formatPrice(subtotalAmt)}`,
+        `*Shipping Charge:* ${shippingAmt === 0 ? `Free (${formatPrice(0)})` : formatPrice(shippingAmt)}`,
+        `*Grand Total:* ${formatPrice(order.total || 0)}`,
         order.customer_address ? `*Delivery Address:* ${order.customer_address}${order.city ? `, ${order.city}` : ''}` : '',
         `\nThank you for choosing *ITHAL – Everyday Elegance* ✨`,
     ]

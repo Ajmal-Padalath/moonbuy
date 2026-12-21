@@ -224,10 +224,28 @@ export default function OrderSuccessPage() {
                 <span style={{ color: '#888888' }}>Payment Method</span>
                 <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>{order.payment_method}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Poppins, sans-serif', fontSize: '0.825rem', borderTop: '1px solid #E8E4DE', paddingTop: '0.5rem', marginTop: '0.5rem' }}>
-                <span style={{ color: '#888888', fontWeight: 650 }}>Total Payable</span>
-                <span style={{ color: '#C8A24F', fontWeight: 650 }}>{formatPrice(order.total)}</span>
-              </div>
+              {(() => {
+                const orderShipping = Number(order.shipping_charge) || 0;
+                const orderSubtotal = order.subtotal != null ? Number(order.subtotal) : Math.max(0, (Number(order.total) || 0) - orderShipping);
+                return (
+                  <div style={{ borderTop: '1px solid #E8E4DE', paddingTop: '0.6rem', marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                      <span style={{ color: '#888888' }}>Product Subtotal</span>
+                      <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>{formatPrice(orderSubtotal)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                      <span style={{ color: '#888888' }}>Shipping Charge</span>
+                      <span style={{ color: orderShipping === 0 ? '#2E7D32' : 'var(--color-primary)', fontWeight: 500 }}>
+                        {orderShipping === 0 ? `Free (${formatPrice(0)})` : formatPrice(orderShipping)}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'Poppins, sans-serif', fontSize: '0.875rem', borderTop: '1px dashed #E8E4DE', paddingTop: '0.5rem', marginTop: '0.15rem' }}>
+                      <span style={{ color: '#555555', fontWeight: 650 }}>Grand Total</span>
+                      <span style={{ color: '#C8A24F', fontWeight: 650 }}>{formatPrice(order.total)}</span>
+                    </div>
+                  </div>
+                );
+              })()}
               {order.customer_phone && (
                 <p style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.74rem', color: '#666666', marginTop: '0.875rem', paddingTop: '0.75rem', borderTop: '1px dashed #E8E4DE' }}>
                   You can track this order anytime in <strong>My Orders</strong> using your phone number (<strong>{order.customer_phone}</strong>) or email.

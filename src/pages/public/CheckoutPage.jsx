@@ -8,6 +8,7 @@ import { useUserAuth } from '@/contexts/UserAuthContext';
 import { formatPrice, getProductPrimaryImage, normalizePhone } from '@/lib/utils';
 import SEOHead from '@/components/common/SEOHead';
 import { ordersApi, phonepeApi } from '@/services/api';
+import { useShippingSettings } from '@/hooks/useShop';
 import { UPI_CONFIG } from '@/constants';
 import AuthModal from '@/components/auth/AuthModal';
 
@@ -66,8 +67,10 @@ export default function CheckoutPage() {
         } catch {}
     }, [formData]);
 
-    const shippingCharge = 0;
-    const netTotal = total + shippingCharge;
+    const { data: shippingSettings, isLoading: isShippingLoading } = useShippingSettings();
+    const shippingCharge = Number(shippingSettings?.shippingCharge) || 0;
+    const shippingLabel = shippingSettings?.label || 'Shipping Charge';
+    const netTotal = Number(total) + shippingCharge;
 
     const processOrderSubmission = useCallback(async () => {
         try {
@@ -342,7 +345,7 @@ export default function CheckoutPage() {
                                     </div>
 
                                     {/* Secondary Submit Button for Mobile & Desktop */}
-                                    <button type="submit" disabled={isSubmitting} className="btn-primary" style={{ width: '100%', padding: '0.95rem', backgroundColor: '#5F259F', borderColor: '#5F259F', marginTop: '0.5rem', fontSize: '0.95rem' }}>
+                                    <button type="submit" disabled={isSubmitting || isShippingLoading} className="btn-primary" style={{ width: '100%', padding: '0.95rem', backgroundColor: '#5F259F', borderColor: '#5F259F', marginTop: '0.5rem', fontSize: '0.95rem' }}>
                                         {isSubmitting ? (
                                             <>
                                                 <Loader2 size={16} className="animate-spin"/>
@@ -395,20 +398,22 @@ export default function CheckoutPage() {
                                 {/* Pricing Summary */}
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', borderTop: '1px solid #F0EDE8', paddingTop: '1.25rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.825rem', fontFamily: 'Poppins, sans-serif' }}>
-                                        <span style={{ color: '#888888' }}>Subtotal</span>
+                                        <span style={{ color: '#888888' }}>Product Subtotal</span>
                                         <span style={{ color: '#333333', fontWeight: 500 }}>{formatPrice(total)}</span>
                                     </div>
-                                    {shippingCharge > 0 && (
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.825rem', fontFamily: 'Poppins, sans-serif' }}>
-                                            <span style={{ color: '#888888' }}>Shipping</span>
-                                            <span style={{ color: '#333333', fontWeight: 600 }}>
-                                                {formatPrice(shippingCharge)}
-                                            </span>
-                                        </div>
-                                    )}
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.825rem', fontFamily: 'Poppins, sans-serif' }}>
+                                        <span style={{ color: '#888888' }}>{shippingLabel}</span>
+                                        <span style={{ color: !isShippingLoading && shippingCharge === 0 ? '#2E7D32' : '#333333', fontWeight: 600 }}>
+                                            {isShippingLoading
+                                                ? 'Calculating...'
+                                                : shippingCharge === 0
+                                                    ? `Free (${formatPrice(0)})`
+                                                    : formatPrice(shippingCharge)}
+                                        </span>
+                                    </div>
 
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem', fontFamily: 'Cormorant Garamond, serif', fontWeight: 600, borderTop: '1px solid #E8E4DE', paddingTop: '1rem', marginTop: '0.25rem' }}>
-                                        <span>Total Amount</span>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontFamily: 'Cormorant Garamond, serif', fontWeight: 600, borderTop: '1px solid #E8E4DE', paddingTop: '1rem', marginTop: '0.25rem' }}>
+                                        <span>Grand Total</span>
                                         <span style={{ color: '#C8A24F' }}>{formatPrice(netTotal)}</span>
                                     </div>
                                 </div>
@@ -425,7 +430,7 @@ export default function CheckoutPage() {
                                 </div>
 
                                 {/* Main Submit Button */}
-                                <button type="button" onClick={handleFormSubmitClick} disabled={isSubmitting} className="btn-primary" style={{ width: '100%', padding: '0.9rem', backgroundColor: '#5F259F', borderColor: '#5F259F' }}>
+                                <button type="button" onClick={handleFormSubmitClick} disabled={isSubmitting || isShippingLoading} className="btn-primary" style={{ width: '100%', padding: '0.9rem', backgroundColor: '#5F259F', borderColor: '#5F259F' }}>
                                     {isSubmitting ? (
                                         <>
                                             <Loader2 size={16} className="animate-spin"/>

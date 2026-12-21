@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -14,7 +14,10 @@ import {
     Tags,
     AlertCircle,
     RefreshCw,
-    ExternalLink
+    ExternalLink,
+    ZoomIn,
+    ZoomOut,
+    RotateCcw
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct, useCategories } from '@/hooks/useShop';
@@ -64,6 +67,65 @@ export default function AdminProductsPage() {
     const [deleteConfirmId, setDeleteConfirmId] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
     const [previewImage, setPreviewImage] = useState('');
+
+    // Image Zoom Lightbox state
+    const [zoomImageData, setZoomImageData] = useState(null);
+    const [zoomScale, setZoomScale] = useState(1);
+    const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
+    const [isPanning, setIsPanning] = useState(false);
+    const panOriginRef = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0, moved: false });
+    const zoomViewportRef = useRef(null);
+
+    const openImageZoom = (url, title) => {
+        if (!url) return;
+        setZoomImageData({ url, title: title || 'Product Image' });
+        setZoomScale(1);
+        setZoomOffset({ x: 0, y: 0 });
+        setIsPanning(false);
+    };
+
+    const closeImageZoom = () => {
+        setZoomImageData(null);
+        setZoomScale(1);
+        setZoomOffset({ x: 0, y: 0 });
+        setIsPanning(false);
+    };
+
+    const adjustZoom = (delta) => {
+        setZoomScale((prev) => {
+            const next = Math.min(4, Math.max(1, Number((prev + delta).toFixed(2))));
+            if (next === 1) setZoomOffset({ x: 0, y: 0 });
+            return next;
+        });
+    };
+
+    const resetZoom = () => {
+        setZoomScale(1);
+        setZoomOffset({ x: 0, y: 0 });
+    };
+
+    useEffect(() => {
+        if (!zoomImageData) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') closeImageZoom();
+            else if (e.key === '+' || e.key === '=') adjustZoom(0.5);
+            else if (e.key === '-') adjustZoom(-0.5);
+            else if (e.key === '0') resetZoom();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+
+        const viewport = zoomViewportRef.current;
+        const handleWheel = (e) => {
+            e.preventDefault();
+            adjustZoom(e.deltaY < 0 ? 0.25 : -0.25);
+        };
+        viewport?.addEventListener('wheel', handleWheel, { passive: false });
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            viewport?.removeEventListener('wheel', handleWheel);
+        };
+    }, [zoomImageData]);
 
     // Product Form State
     const initialFormState = {
@@ -520,22 +582,52 @@ export default function AdminProductsPage() {
                                         <td style={{ padding: '1.25rem 1.5rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                                                 {getImageUrl(p.image, 'products') ? (
-                                                    <img
-                                                        src={getImageUrl(p.image, 'products')}
-                                                        alt={p.name}
-                                                        onError={(e) => {
-                                                            e.currentTarget.style.display = 'none';
-                                                        }}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openImageZoom(getImageUrl(p.image, 'products'), p.name)}
+                                                        title="Click to zoom image"
+                                                        aria-label={`Zoom image for ${p.name}`}
+                                                        className="group relative"
                                                         style={{
                                                             width: '48px',
                                                             height: '48px',
+                                                            padding: 0,
                                                             borderRadius: '0.5rem',
-                                                            objectFit: 'cover',
+                                                            overflow: 'hidden',
                                                             backgroundColor: '#F5F3F0',
                                                             border: '1px solid #E8E4DE',
                                                             flexShrink: 0,
+                                                            cursor: 'zoom-in',
                                                         }}
-                                                    />
+                                                    >
+                                                        <img
+                                                            src={getImageUrl(p.image, 'products')}
+                                                            alt={p.name}
+                                                            onError={(e) => {
+                                                                e.currentTarget.style.display = 'none';
+                                                            }}
+                                                            style={{
+                                                                width: '100%',
+                                                                height: '100%',
+                                                                objectFit: 'cover',
+                                                                display: 'block',
+                                                            }}
+                                                        />
+                                                        <span
+                                                            className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                                            style={{
+                                                                position: 'absolute',
+                                                                inset: 0,
+                                                                backgroundColor: 'rgba(46, 35, 28, 0.42)',
+                                                                display: 'flex',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                color: 'white',
+                                                            }}
+                                                        >
+                                                            <ZoomIn size={16} />
+                                                        </span>
+                                                    </button>
                                                 ) : (
                                                     <div
                                                         style={{
@@ -1002,97 +1094,149 @@ export default function AdminProductsPage() {
                                     </label>
 
                                     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                                        {/* Image Preview with Fallback */}
-                                        <div
-                                            style={{
-                                                width: '72px',
-                                                height: '72px',
-                                                borderRadius: '0.5rem',
-                                                backgroundColor: 'white',
-                                                border: '1px solid #E8E4DE',
-                                                overflow: 'hidden',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                flexShrink: 0,
-                                            }}
-                                        >
-                                            {(previewImage || (formData.image && getImageUrl(formData.image, 'products'))) ? (
-                                                <img
-                                                    src={previewImage || getImageUrl(formData.image, 'products')}
-                                                    alt="Preview"
-                                                    onError={(e) => {
-                                                        e.currentTarget.style.display = 'none';
-                                                    }}
-                                                    style={{
-                                                        width: '100%',
-                                                        height: '100%',
-                                                        objectFit: 'cover',
-                                                    }}
-                                                />
-                                            ) : (
-                                                <Package size={24} style={{ color: '#C9A36A' }} />
-                                            )}
-                                        </div>
+                                        {/* Image Preview with Fallback & Zoom */}
+                                        {(() => {
+                                            const activeFormImg = previewImage || (formData.image && getImageUrl(formData.image, 'products')) || '';
+                                            return (
+                                                <>
+                                                    <div
+                                                        onClick={() => activeFormImg && openImageZoom(activeFormImg, formData.name || 'Product Preview')}
+                                                        title={activeFormImg ? 'Click to zoom image' : undefined}
+                                                        className={activeFormImg ? 'group relative' : ''}
+                                                        style={{
+                                                            width: '72px',
+                                                            height: '72px',
+                                                            borderRadius: '0.5rem',
+                                                            backgroundColor: 'white',
+                                                            border: '1px solid #E8E4DE',
+                                                            overflow: 'hidden',
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            justifyContent: 'center',
+                                                            flexShrink: 0,
+                                                            cursor: activeFormImg ? 'zoom-in' : 'default',
+                                                        }}
+                                                    >
+                                                        {activeFormImg ? (
+                                                            <>
+                                                                <img
+                                                                    src={activeFormImg}
+                                                                    alt="Preview"
+                                                                    onError={(e) => {
+                                                                        e.currentTarget.style.display = 'none';
+                                                                    }}
+                                                                    style={{
+                                                                        width: '100%',
+                                                                        height: '100%',
+                                                                        objectFit: 'cover',
+                                                                    }}
+                                                                />
+                                                                <span
+                                                                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                    style={{
+                                                                        position: 'absolute',
+                                                                        inset: 0,
+                                                                        backgroundColor: 'rgba(46, 35, 28, 0.42)',
+                                                                        display: 'flex',
+                                                                        alignItems: 'center',
+                                                                        justifyContent: 'center',
+                                                                        color: 'white',
+                                                                    }}
+                                                                >
+                                                                    <ZoomIn size={18} />
+                                                                </span>
+                                                            </>
+                                                        ) : (
+                                                            <Package size={24} style={{ color: '#C9A36A' }} />
+                                                        )}
+                                                    </div>
 
-                                        <div style={{ flex: 1, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                            <input
-                                                type="text"
-                                                value={formData.image}
-                                                onChange={(e) => {
-                                                    const val = e.target.value;
-                                                    const trimmed = val.trim();
-                                                    setFormData({
-                                                        ...formData,
-                                                        image: val,
-                                                        images: trimmed ? [trimmed] : [],
-                                                    });
-                                                    setPreviewImage(val ? getImageUrl(val, 'products') : '');
-                                                }}
-                                                placeholder="Paste Cloudflare R2 link or upload image file..."
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '0.6rem 0.85rem',
-                                                    borderRadius: '0.5rem',
-                                                    border: '1px solid #E8E4DE',
-                                                    fontFamily: 'Poppins, sans-serif',
-                                                    fontSize: '0.8rem',
-                                                    backgroundColor: 'white',
-                                                }}
-                                            />
+                                                    <div style={{ flex: 1, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                                        <input
+                                                            type="text"
+                                                            value={formData.image}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value;
+                                                                const trimmed = val.trim();
+                                                                setFormData({
+                                                                    ...formData,
+                                                                    image: val,
+                                                                    images: trimmed ? [trimmed] : [],
+                                                                });
+                                                                setPreviewImage(val ? getImageUrl(val, 'products') : '');
+                                                            }}
+                                                            placeholder="Paste Cloudflare R2 link or upload image file..."
+                                                            style={{
+                                                                width: '100%',
+                                                                padding: '0.6rem 0.85rem',
+                                                                borderRadius: '0.5rem',
+                                                                border: '1px solid #E8E4DE',
+                                                                fontFamily: 'Poppins, sans-serif',
+                                                                fontSize: '0.8rem',
+                                                                backgroundColor: 'white',
+                                                            }}
+                                                        />
 
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                <label
-                                                    style={{
-                                                        display: 'inline-flex',
-                                                        alignItems: 'center',
-                                                        gap: '0.375rem',
-                                                        padding: '0.45rem 0.85rem',
-                                                        backgroundColor: 'white',
-                                                        border: '1px solid #C9A36A',
-                                                        color: '#C9A36A',
-                                                        borderRadius: '0.375rem',
-                                                        fontSize: '0.75rem',
-                                                        fontWeight: 600,
-                                                        fontFamily: 'Poppins, sans-serif',
-                                                        cursor: isUploading ? 'not-allowed' : 'pointer',
-                                                    }}
-                                                >
-                                                    <UploadCloud size={14} />
-                                                    {isUploading ? 'Uploading...' : 'Upload Image File'}
-                                                    <input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        disabled={isUploading}
-                                                        onChange={handleFileUpload}
-                                                        style={{ display: 'none' }}
-                                                    />
-                                                </label>
-                                                <span style={{ fontSize: '0.7rem', color: '#888888' }}>
-                                                    Uploads directly to Cloudflare R2 <code>products/</code> folder.
-                                                </span>
-                                            </div>
-                                        </div>
+                                                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                                            <label
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '0.375rem',
+                                                                    padding: '0.45rem 0.85rem',
+                                                                    backgroundColor: 'white',
+                                                                    border: '1px solid #C9A36A',
+                                                                    color: '#C9A36A',
+                                                                    borderRadius: '0.375rem',
+                                                                    fontSize: '0.75rem',
+                                                                    fontWeight: 600,
+                                                                    fontFamily: 'Poppins, sans-serif',
+                                                                    cursor: isUploading ? 'not-allowed' : 'pointer',
+                                                                }}
+                                                            >
+                                                                <UploadCloud size={14} />
+                                                                {isUploading ? 'Uploading...' : 'Upload Image File'}
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*"
+                                                                    disabled={isUploading}
+                                                                    onChange={handleFileUpload}
+                                                                    style={{ display: 'none' }}
+                                                                />
+                                                            </label>
+
+                                                            {activeFormImg && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openImageZoom(activeFormImg, formData.name || 'Product Preview')}
+                                                                    style={{
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: '0.35rem',
+                                                                        padding: '0.45rem 0.8rem',
+                                                                        backgroundColor: 'white',
+                                                                        border: '1px solid #E8E4DE',
+                                                                        color: '#2E231C',
+                                                                        borderRadius: '0.375rem',
+                                                                        fontSize: '0.75rem',
+                                                                        fontWeight: 600,
+                                                                        fontFamily: 'Poppins, sans-serif',
+                                                                        cursor: 'pointer',
+                                                                    }}
+                                                                >
+                                                                    <ZoomIn size={14} style={{ color: '#C9A36A' }} />
+                                                                    Zoom Image
+                                                                </button>
+                                                            )}
+
+                                                            <span style={{ fontSize: '0.7rem', color: '#888888' }}>
+                                                                Uploads directly to Cloudflare R2 <code>products/</code> folder.
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </>
+                                            );
+                                        })()}
                                     </div>
                                 </div>
 
@@ -1286,6 +1430,257 @@ export default function AdminProductsPage() {
                                     </button>
                                 </div>
                             </form>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Interactive Product Image Zoom Modal */}
+            <AnimatePresence>
+                {zoomImageData && (
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`Zoomed view for ${zoomImageData.title}`}
+                        onClick={closeImageZoom}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            backgroundColor: 'rgba(20, 15, 11, 0.84)',
+                            backdropFilter: 'blur(4px)',
+                            zIndex: 80,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '1rem',
+                        }}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.96 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.96 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                width: '100%',
+                                maxWidth: '820px',
+                                backgroundColor: '#FFFFFF',
+                                borderRadius: '1rem',
+                                border: '1px solid #E8E4DE',
+                                overflow: 'hidden',
+                                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                            }}
+                        >
+                            {/* Top Controls Bar */}
+                            <div
+                                style={{
+                                    padding: '0.85rem 1.25rem',
+                                    borderBottom: '1px solid #E8E4DE',
+                                    backgroundColor: '#FAF9F7',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: '1rem',
+                                    flexWrap: 'wrap',
+                                }}
+                            >
+                                <div style={{ minWidth: 0 }}>
+                                    <h3
+                                        style={{
+                                            fontFamily: 'Cormorant Garamond, serif',
+                                            fontSize: '1.25rem',
+                                            fontWeight: 600,
+                                            color: '#2E231C',
+                                            whiteSpace: 'nowrap',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                        }}
+                                    >
+                                        {zoomImageData.title}
+                                    </h3>
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => adjustZoom(-0.5)}
+                                        disabled={zoomScale <= 1}
+                                        title="Zoom Out (-)"
+                                        aria-label="Zoom Out"
+                                        style={{
+                                            padding: '0.4rem 0.55rem',
+                                            borderRadius: '0.45rem',
+                                            border: '1px solid #E8E4DE',
+                                            backgroundColor: 'white',
+                                            color: '#2E231C',
+                                            cursor: zoomScale <= 1 ? 'not-allowed' : 'pointer',
+                                            opacity: zoomScale <= 1 ? 0.45 : 1,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        <ZoomOut size={16} />
+                                    </button>
+
+                                    <span
+                                        style={{
+                                            minWidth: '52px',
+                                            textAlign: 'center',
+                                            fontFamily: 'Poppins, sans-serif',
+                                            fontSize: '0.78rem',
+                                            fontWeight: 600,
+                                            color: '#2E231C',
+                                        }}
+                                    >
+                                        {Math.round(zoomScale * 100)}%
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => adjustZoom(0.5)}
+                                        disabled={zoomScale >= 4}
+                                        title="Zoom In (+)"
+                                        aria-label="Zoom In"
+                                        style={{
+                                            padding: '0.4rem 0.55rem',
+                                            borderRadius: '0.45rem',
+                                            border: '1px solid #E8E4DE',
+                                            backgroundColor: 'white',
+                                            color: '#2E231C',
+                                            cursor: zoomScale >= 4 ? 'not-allowed' : 'pointer',
+                                            opacity: zoomScale >= 4 ? 0.45 : 1,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        <ZoomIn size={16} />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={resetZoom}
+                                        disabled={zoomScale === 1 && zoomOffset.x === 0 && zoomOffset.y === 0}
+                                        title="Reset Zoom (0)"
+                                        aria-label="Reset Zoom"
+                                        style={{
+                                            padding: '0.4rem 0.65rem',
+                                            borderRadius: '0.45rem',
+                                            border: '1px solid #E8E4DE',
+                                            backgroundColor: 'white',
+                                            color: '#2E231C',
+                                            fontFamily: 'Poppins, sans-serif',
+                                            fontSize: '0.72rem',
+                                            fontWeight: 500,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '0.3rem',
+                                            cursor: zoomScale === 1 ? 'default' : 'pointer',
+                                            opacity: zoomScale === 1 ? 0.5 : 1,
+                                        }}
+                                    >
+                                        <RotateCcw size={13} />
+                                        Reset
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={closeImageZoom}
+                                        title="Close (Esc)"
+                                        aria-label="Close Zoom Preview"
+                                        style={{
+                                            marginLeft: '0.25rem',
+                                            padding: '0.4rem',
+                                            borderRadius: '0.45rem',
+                                            border: 'none',
+                                            backgroundColor: 'transparent',
+                                            color: '#666666',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        <X size={20} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Interactive Zoomable Viewport */}
+                            <div
+                                ref={zoomViewportRef}
+                                onMouseDown={(e) => {
+                                    panOriginRef.current = {
+                                        x: e.clientX,
+                                        y: e.clientY,
+                                        offsetX: zoomOffset.x,
+                                        offsetY: zoomOffset.y,
+                                        moved: false,
+                                    };
+                                    if (zoomScale > 1) setIsPanning(true);
+                                }}
+                                onMouseMove={(e) => {
+                                    if (!isPanning || zoomScale <= 1) return;
+                                    const dx = e.clientX - panOriginRef.current.x;
+                                    const dy = e.clientY - panOriginRef.current.y;
+                                    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                                        panOriginRef.current.moved = true;
+                                    }
+                                    setZoomOffset({
+                                        x: panOriginRef.current.offsetX + dx,
+                                        y: panOriginRef.current.offsetY + dy,
+                                    });
+                                }}
+                                onMouseUp={() => setIsPanning(false)}
+                                onMouseLeave={() => setIsPanning(false)}
+                                onClick={() => {
+                                    if (panOriginRef.current.moved) return;
+                                    if (zoomScale > 1) {
+                                        resetZoom();
+                                    } else {
+                                        setZoomScale(2);
+                                    }
+                                }}
+                                style={{
+                                    height: 'min(68vh, 540px)',
+                                    backgroundColor: '#F5F3F0',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    overflow: 'hidden',
+                                    userSelect: 'none',
+                                    cursor: zoomScale > 1 ? (isPanning ? 'grabbing' : 'grab') : 'zoom-in',
+                                }}
+                            >
+                                <img
+                                    src={zoomImageData.url}
+                                    alt={zoomImageData.title}
+                                    draggable={false}
+                                    style={{
+                                        maxWidth: '100%',
+                                        maxHeight: '100%',
+                                        objectFit: 'contain',
+                                        transform: `translate(${zoomOffset.x}px, ${zoomOffset.y}px) scale(${zoomScale})`,
+                                        transition: isPanning ? 'none' : 'transform 0.18s ease-out',
+                                        pointerEvents: 'none',
+                                    }}
+                                />
+                            </div>
+
+                            {/* Bottom Helper Bar */}
+                            <div
+                                style={{
+                                    padding: '0.55rem 1.25rem',
+                                    backgroundColor: '#FAF9F7',
+                                    borderTop: '1px solid #E8E4DE',
+                                    textAlign: 'center',
+                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: '0.72rem',
+                                    color: '#888888',
+                                }}
+                            >
+                                Click image or scroll mouse wheel to zoom · Drag when zoomed to inspect details · Press Esc to close
+                            </div>
                         </motion.div>
                     </div>
                 )}

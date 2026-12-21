@@ -5,7 +5,7 @@
 
 const CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
@@ -21,14 +21,6 @@ function jsonResponse(data, status = 200) {
 
 function errorResponse(message, status = 400) {
     return jsonResponse({ success: false, error: message }, status);
-}
-
-// Helper for SHA-256 Hex encoding (compatible with WebCrypto in Cloudflare Workers and Node.js)
-async function sha256Hex(text) {
-    const msgBuffer = new TextEncoder().encode(text);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Helper to trigger optional server-side WhatsApp notification (Meta Cloud API or custom webhook)
@@ -92,11 +84,31 @@ export default {
         const supabaseUrl = env.SUPABASE_URL || '';
         const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || '';
 
-        // PhonePe Credentials
-        const phonepeMerchantId = env.PHONEPE_MERCHANT_ID || 'SU2608201758067648753869';
-        const phonepeSaltKey = env.PHONEPE_SALT_KEY || '38f85c24-472a-492c-8dc4-cc6259a8f7af';
-        const phonepeSaltIndex = env.PHONEPE_SALT_INDEX || '1';
-        const phonepeHost = env.PHONEPE_HOST_URL || 'https://api.phonepe.com/apis/hermes';
+        // PhonePe Checkout V2 Credentials
+        const phonepeClientId = env.PHONEPE_CLIENT_ID || env.PHONEPE_MERCHANT_ID || 'SU2608201758067648753869';
+        const phonepeClientSecret = env.PHONEPE_CLIENT_SECRET || env.PHONEPE_SALT_KEY || '38f85c24-472a-492c-8dc4-cc6259a8f7af';
+        const phonepeClientVersion = String(env.PHONEPE_CLIENT_VERSION || env.PHONEPE_SALT_INDEX || '1');
+        const phonepeAuthHost = env.PHONEPE_AUTH_HOST_URL || 'https://api.phonepe.com/apis/identity-manager';
+        const phonepePgHost = env.PHONEPE_PG_HOST_URL || 'https://api.phonepe.com/apis/pg';
+
+        async function getPhonePeAccessToken() {
+            const tokenParams = new URLSearchParams();
+            tokenParams.append('client_id', phonepeClientId);
+            tokenParams.append('client_version', phonepeClientVersion);
+            tokenParams.append('client_secret', phonepeClientSecret);
+            tokenParams.append('grant_type', 'client_credentials');
+
+            const tokenRes = await fetch(`${phonepeAuthHost}/v1/oauth/token`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: tokenParams.toString(),
+            });
+            const tokenData = await tokenRes.json();
+            if (!tokenData?.access_token) {
+                throw new Error(tokenData?.message || 'PhonePe OAuth token failed');
+            }
+            return tokenData.access_token;
+        }
 
         // Helper to query Supabase REST API directly via fetch
         async function supabaseFetch(endpoint, options = {}) {
@@ -122,67 +134,57 @@ export default {
 
         try {
             // =========================================
-            // PHONEPE ROUTE 1: INITIATE PAYMENT PAGE
+            // PHONEPE ROUTE 1: INITIATE PAYMENT PAGE (Checkout V2)
             // =========================================
             if (path === '/api/phonepe/pay' && method === 'POST') {
                 const body = await request.json();
-                const { amount, order_id, order_number, customer_phone, redirect_url } = body;
+                const { amount, order_id, order_number, redirect_url } = body;
 
                 if (!amount || (!order_id && !order_number)) {
                     return errorResponse('Amount and order identifier are required', 400);
                 }
 
-                const txnId = `MT_${(order_number || order_id).toString().replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;
+                const txnId = `TX_${(order_number || order_id).toString().replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;
                 const amountInPaise = Math.round(Number(amount) * 100);
-
                 const origin = url.origin;
                 const redirectUrlFinal = redirect_url || `${origin}/order-success`;
-                const callbackUrlFinal = `${origin}/api/phonepe/webhook`;
-
-                const payPayload = {
-                    merchantId: phonepeMerchantId,
-                    merchantTransactionId: txnId,
-                    merchantUserId: `MUID_${(customer_phone || order_number || 'GUEST').toString().replace(/\D/g, '') || '1001'}`,
-                    amount: amountInPaise,
-                    redirectUrl: redirectUrlFinal,
-                    redirectMode: 'REDIRECT',
-                    callbackUrl: callbackUrlFinal,
-                    mobileNumber: customer_phone || '',
-                    paymentInstrument: {
-                        type: 'PAY_PAGE',
-                    },
-                };
-
-                const payloadJsonStr = JSON.stringify(payPayload);
-                const base64Payload = btoa(unescape(encodeURIComponent(payloadJsonStr)));
-
-                // Checksum format: SHA256(base64Payload + "/pg/v1/pay" + saltKey) + "###" + saltIndex
-                const stringToHash = base64Payload + '/pg/v1/pay' + phonepeSaltKey;
-                const checksumHash = await sha256Hex(stringToHash);
-                const xVerifyHeader = `${checksumHash}###${phonepeSaltIndex}`;
 
                 try {
-                    const phonepeRes = await fetch(`${phonepeHost}/pg/v1/pay`, {
+                    const accessToken = await getPhonePeAccessToken();
+                    const payRes = await fetch(`${phonepePgHost}/checkout/v2/pay`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-VERIFY': xVerifyHeader,
+                            'Authorization': `O-Bearer ${accessToken}`,
                         },
-                        body: JSON.stringify({ request: base64Payload }),
+                        body: JSON.stringify({
+                            merchantOrderId: txnId,
+                            amount: amountInPaise,
+                            expireAfter: 1200,
+                            paymentFlow: {
+                                type: 'PG_CHECKOUT',
+                                merchantUrls: {
+                                    redirectUrl: redirectUrlFinal,
+                                },
+                            },
+                        }),
                     });
 
-                    const phonepeData = await phonepeRes.json();
+                    const payData = await payRes.json();
 
-                    if (phonepeData && phonepeData.success && phonepeData.data?.instrumentResponse?.redirectInfo?.url) {
+                    if (payData && payData.redirectUrl) {
                         return jsonResponse({
                             success: true,
-                            paymentUrl: phonepeData.data.instrumentResponse.redirectInfo.url,
+                            isFallback: false,
+                            paymentUrl: payData.redirectUrl,
+                            redirectUrl: payData.redirectUrl,
+                            orderId: payData.orderId,
                             txnId: txnId,
-                            data: phonepeData.data,
+                            data: payData,
                         });
                     }
 
-                    // Fallback to direct UPI intent URL if gateway account status is pending onboarding approval
+                    // Fallback to direct UPI intent URL if gateway returns an error
                     const targetUpiId = env.UPI_ID || 'aryaasokan901@oksbi';
                     const upiFallbackUrl = `upi://pay?pa=${targetUpiId}&pn=${encodeURIComponent('ITHAL')}&am=${amount}&cu=INR`;
                     return jsonResponse({
@@ -190,8 +192,8 @@ export default {
                         isFallback: true,
                         paymentUrl: upiFallbackUrl,
                         txnId: txnId,
-                        phonepeMessage: phonepeData?.message || 'PhonePe gateway pending live status - fallback intent enabled',
-                        phonepeCode: phonepeData?.code || 'GATEWAY_PENDING',
+                        phonepeMessage: payData?.message || 'PhonePe gateway pending live status - fallback intent enabled',
+                        phonepeCode: payData?.code || 'GATEWAY_PENDING',
                     });
                 } catch (err) {
                     const targetUpiId = env.UPI_ID || 'aryaasokan901@oksbi';
@@ -207,31 +209,30 @@ export default {
             }
 
             // =========================================
-            // PHONEPE ROUTE 2: CHECK PAYMENT STATUS
+            // PHONEPE ROUTE 2: CHECK PAYMENT STATUS (Checkout V2)
             // =========================================
             if (path.startsWith('/api/phonepe/status/') && method === 'GET') {
                 const txnId = path.split('/')[4];
                 if (!txnId) return errorResponse('Transaction ID required', 400);
 
-                const stringToHash = `/pg/v1/status/${phonepeMerchantId}/${txnId}${phonepeSaltKey}`;
-                const checksumHash = await sha256Hex(stringToHash);
-                const xVerifyHeader = `${checksumHash}###${phonepeSaltIndex}`;
-
                 try {
-                    const statusRes = await fetch(`${phonepeHost}/pg/v1/status/${phonepeMerchantId}/${txnId}`, {
+                    const accessToken = await getPhonePeAccessToken();
+                    const statusRes = await fetch(`${phonepePgHost}/checkout/v2/order/${encodeURIComponent(txnId)}/status?details=false`, {
                         method: 'GET',
                         headers: {
                             'Content-Type': 'application/json',
-                            'X-VERIFY': xVerifyHeader,
-                            'X-MERCHANT-ID': phonepeMerchantId,
+                            'Authorization': `O-Bearer ${accessToken}`,
                         },
                     });
 
                     const statusData = await statusRes.json();
 
-                    if (statusData?.success && statusData.code === 'PAYMENT_SUCCESS' && supabaseUrl && supabaseKey) {
-                        const orderNum = txnId.replace(/^MT_/, '').replace(/_\d+$/, '');
-                        await supabaseFetch(`orders?order_number=eq.${orderNum}`, {
+                    if (statusData?.state === 'COMPLETED' && supabaseUrl && supabaseKey) {
+                        const rawOrderToken = txnId.replace(/^(TX|MT)_/, '').replace(/_\d+$/, '');
+                        const normalizedOrderNum = rawOrderToken.startsWith('SH') && !rawOrderToken.startsWith('SH-')
+                            ? `SH-${rawOrderToken.slice(2)}`
+                            : rawOrderToken;
+                        await supabaseFetch(`orders?order_number=eq.${encodeURIComponent(normalizedOrderNum)}`, {
                             method: 'PATCH',
                             body: JSON.stringify({
                                 payment_status: 'completed',
@@ -241,7 +242,79 @@ export default {
                         });
                     }
 
-                    return jsonResponse({ success: true, data: statusData });
+                    return jsonResponse({
+                        success: statusData?.state === 'COMPLETED',
+                        state: statusData?.state,
+                        data: statusData,
+                    });
+                } catch (err) {
+                    return errorResponse(err.message, 500);
+                }
+            }
+
+            // =========================================
+            // PHONEPE ROUTE 2B: INITIATE REFUND (Payments V2)
+            // =========================================
+            if (path === '/api/phonepe/refund' && method === 'POST') {
+                const body = await request.json();
+                const merchantRefundId = body.merchantRefundId || `RF_${Date.now()}`;
+                const originalMerchantOrderId = body.originalMerchantOrderId || body.orderId;
+                const amountInPaise = Math.round(Number(body.amount || 0) * 100);
+
+                if (!originalMerchantOrderId || !amountInPaise) {
+                    return errorResponse('originalMerchantOrderId and amount are required', 400);
+                }
+
+                try {
+                    const accessToken = await getPhonePeAccessToken();
+                    const refundRes = await fetch(`${phonepePgHost}/payments/v2/refund`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `O-Bearer ${accessToken}`,
+                        },
+                        body: JSON.stringify({
+                            merchantRefundId,
+                            originalMerchantOrderId,
+                            amount: amountInPaise,
+                        }),
+                    });
+
+                    const refundData = await refundRes.json();
+                    return jsonResponse({
+                        success: refundData?.state === 'PENDING' || refundData?.state === 'COMPLETED' || !!refundData?.refundId,
+                        refundId: refundData?.refundId || merchantRefundId,
+                        amount: refundData?.amount || amountInPaise,
+                        state: refundData?.state || 'PENDING',
+                        data: refundData,
+                    });
+                } catch (err) {
+                    return errorResponse(err.message, 500);
+                }
+            }
+
+            // =========================================
+            // PHONEPE ROUTE 2C: CHECK REFUND STATUS (Payments V2)
+            // =========================================
+            if (path.startsWith('/api/phonepe/refund/status/') && method === 'GET') {
+                const merchantRefundId = path.split('/')[5];
+                if (!merchantRefundId) return errorResponse('merchantRefundId required', 400);
+
+                try {
+                    const accessToken = await getPhonePeAccessToken();
+                    const statusRes = await fetch(`${phonepePgHost}/payments/v2/refund/${encodeURIComponent(merchantRefundId)}/status`, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `O-Bearer ${accessToken}`,
+                        },
+                    });
+                    const statusData = await statusRes.json();
+                    return jsonResponse({
+                        success: statusData?.state === 'COMPLETED',
+                        state: statusData?.state,
+                        data: statusData,
+                    });
                 } catch (err) {
                     return errorResponse(err.message, 500);
                 }

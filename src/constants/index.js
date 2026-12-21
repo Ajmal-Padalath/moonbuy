@@ -102,6 +102,7 @@ export const ROUTES = {
     ADMIN_DASHBOARD: '/admin/dashboard',
     ADMIN_PRODUCTS: '/admin/products',
     ADMIN_CATEGORIES: '/admin/categories',
+    ADMIN_SHIPPING: '/admin/shipping',
     ADMIN_ORDERS: '/admin/orders',
     ADMIN_BANNERS: '/admin/banners',
     ADMIN_SETTINGS: '/admin/settings',

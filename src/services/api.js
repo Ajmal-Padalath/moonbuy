@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { supabase } from '@/lib/supabase';
 import { normalizePhone } from '@/lib/utils';
-import { UPI_CONFIG, PHONEPE_CONFIG } from '@/constants';
+import { UPI_CONFIG } from '@/constants';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
@@ -644,25 +644,29 @@ export const customersApi = {
             // Fetch orders to compute totals & order count per customer
             const { data: orders } = await supabase
                 .from('orders')
-                .select('id, customer_email, total, order_status, created_at');
+                .select('id, customer_email, customer_phone, total, order_status, created_at');
 
             const orderMap = {};
             (orders || []).forEach(o => {
                 const email = (o.customer_email || '').toLowerCase().trim();
                 if (!orderMap[email]) {
-                    orderMap[email] = { count: 0, totalSpent: 0, orders: [] };
+                    orderMap[email] = { count: 0, totalSpent: 0, phone: '', orders: [] };
                 }
                 orderMap[email].count += 1;
                 orderMap[email].totalSpent += Number(o.total) || 0;
+                if (!orderMap[email].phone && o.customer_phone) {
+                    orderMap[email].phone = o.customer_phone;
+                }
                 orderMap[email].orders.push(o);
             });
 
             // Map and augment customer list
             const result = (customers || []).map(c => {
                 const email = (c.email || '').toLowerCase().trim();
-                const stats = orderMap[email] || { count: 0, totalSpent: 0, orders: [] };
+                const stats = orderMap[email] || { count: 0, totalSpent: 0, phone: '', orders: [] };
                 return {
                     ...c,
+                    phone: c.phone || stats.phone || null,
                     orders_count: stats.count,
                     total_spent: stats.totalSpent,
                     recent_orders: stats.orders,
@@ -749,21 +753,11 @@ export const dashboardApi = {
     },
 };
 
-// Web Crypto SHA-256 helper for browser direct PhonePe PG call
-async function sha256Hex(str) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(str);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
 // ============================================
-// PHONEPE GATEWAY API
+// PHONEPE GATEWAY API (Routed via Worker/Server to avoid browser CORS)
 // ============================================
 export const phonepeApi = {
     initiatePayment: async ({ amount, orderId, orderNumber, phone, redirectUrl }) => {
-        // 1. Try Worker Backend Endpoint
         try {
             const { data } = await apiClient.post('/api/phonepe/pay', {
                 amount,
@@ -771,77 +765,16 @@ export const phonepeApi = {
                 order_number: orderNumber,
                 customer_phone: phone,
                 redirect_url: redirectUrl,
-            });
-            if (data?.success && data?.paymentUrl && !data?.isFallback) {
+            }, { timeout: 15000 });
+
+            if (data?.success && data?.paymentUrl) {
                 return data;
             }
         } catch (err) {
             console.warn('PhonePe Worker initiate note:', err?.message);
         }
 
-        // 2. Try Direct PhonePe Checkout V2 API via PHONEPE_CONFIG credentials
-        try {
-            if (PHONEPE_CONFIG?.clientId && PHONEPE_CONFIG?.clientSecret) {
-                const txnId = `TX_${(orderNumber || orderId).toString().replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;
-                const amountInPaise = Math.round(Number(amount) * 100);
-                const redirectUrlFinal = redirectUrl || `${window.location.origin}/order-success`;
-
-                // Step 1: Generate Authorization Token
-                const tokenParams = new URLSearchParams();
-                tokenParams.append('client_id', PHONEPE_CONFIG.clientId);
-                tokenParams.append('client_version', PHONEPE_CONFIG.clientVersion || '1');
-                tokenParams.append('client_secret', PHONEPE_CONFIG.clientSecret);
-                tokenParams.append('grant_type', 'client_credentials');
-
-                const tokenRes = await fetch('https://api.phonepe.com/apis/identity-manager/v1/oauth/token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: tokenParams.toString(),
-                });
-                const tokenData = await tokenRes.json();
-
-                if (tokenData && tokenData.access_token) {
-                    // Step 2: Initiate Payment (Checkout V2 Pay)
-                    const payRes = await fetch('https://api.phonepe.com/apis/pg/checkout/v2/pay', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `O-Bearer ${tokenData.access_token}`,
-                        },
-                        body: JSON.stringify({
-                            merchantOrderId: txnId,
-                            amount: amountInPaise,
-                            expireAfter: 1200,
-                            paymentFlow: {
-                                type: 'PG_CHECKOUT',
-                                merchantUrls: {
-                                    redirectUrl: redirectUrlFinal,
-                                },
-                            },
-                        }),
-                    });
-
-                    const payData = await payRes.json();
-                    if (payData && payData.redirectUrl) {
-                        return {
-                            success: true,
-                            isFallback: false,
-                            paymentUrl: payData.redirectUrl,
-                            redirectUrl: payData.redirectUrl,
-                            orderId: payData.orderId,
-                            txnId: txnId,
-                            data: payData,
-                        };
-                    }
-                    console.warn('PhonePe Direct V2 Pay Response:', payData);
-                }
-            }
-        } catch (directErr) {
-            console.warn('PhonePe Direct V2 PG Exception:', directErr?.message);
-        }
-
-
-        // 3. Fallback Intent URL
+        // Fallback Intent URL (never call api.phonepe.com directly from browser due to CORS)
         const formattedAmount = Number(amount).toFixed(2);
         const fallbackUrl = `upi://pay?pa=${UPI_CONFIG.upiId}&pn=${encodeURIComponent(UPI_CONFIG.payeeName)}&am=${formattedAmount}&cu=INR`;
         return {
@@ -852,105 +785,26 @@ export const phonepeApi = {
     },
     checkStatus: async (merchantOrderId) => {
         try {
-            const { data } = await apiClient.get(`/api/phonepe/status/${merchantOrderId}`);
-            if (data?.data) return data;
+            const { data } = await apiClient.get(`/api/phonepe/status/${merchantOrderId}`, { timeout: 15000 });
+            if (data?.data || typeof data?.success === 'boolean') return data;
         } catch (err) {
             console.warn('PhonePe status worker note:', err?.message);
-        }
-
-        // Direct PhonePe Checkout V2 Status Fallback
-        try {
-            if (PHONEPE_CONFIG?.clientId && PHONEPE_CONFIG?.clientSecret) {
-                const tokenParams = new URLSearchParams();
-                tokenParams.append('client_id', PHONEPE_CONFIG.clientId);
-                tokenParams.append('client_version', PHONEPE_CONFIG.clientVersion || '1');
-                tokenParams.append('client_secret', PHONEPE_CONFIG.clientSecret);
-                tokenParams.append('grant_type', 'client_credentials');
-
-                const tokenRes = await fetch('https://api.phonepe.com/apis/identity-manager/v1/oauth/token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: tokenParams.toString(),
-                });
-                const tokenData = await tokenRes.json();
-
-                if (tokenData?.access_token) {
-                    const statusRes = await fetch(`https://api.phonepe.com/apis/pg/checkout/v2/order/${merchantOrderId}/status?details=false`, {
-                        method: 'GET',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `O-Bearer ${tokenData.access_token}`,
-                        },
-                    });
-                    const statusData = await statusRes.json();
-                    return {
-                        success: statusData?.state === 'COMPLETED',
-                        state: statusData?.state,
-                        data: statusData,
-                    };
-                }
-            }
-        } catch (directErr) {
-            console.warn('Direct V2 status note:', directErr?.message);
         }
 
         return { success: false, error: 'Failed to check status' };
     },
 
-    // 3. Initiate Refund API (PhonePe Payments V2 Refund)
+    // 3. Initiate Refund API (PhonePe Payments V2 Refund via Worker)
     initiateRefund: async ({ merchantRefundId, originalMerchantOrderId, amount }) => {
         try {
             const { data } = await apiClient.post('/api/phonepe/refund', {
                 merchantRefundId: merchantRefundId || `RF_${Date.now()}`,
                 originalMerchantOrderId,
                 amount,
-            });
+            }, { timeout: 15000 });
             if (data?.refundId || data?.success) return data;
         } catch (err) {
             console.warn('PhonePe refund worker note:', err?.message);
-        }
-
-        // Direct Fallback
-        try {
-            if (PHONEPE_CONFIG?.clientId && PHONEPE_CONFIG?.clientSecret) {
-                const tokenParams = new URLSearchParams();
-                tokenParams.append('client_id', PHONEPE_CONFIG.clientId);
-                tokenParams.append('client_version', PHONEPE_CONFIG.clientVersion || '1');
-                tokenParams.append('client_secret', PHONEPE_CONFIG.clientSecret);
-                tokenParams.append('grant_type', 'client_credentials');
-
-                const tokenRes = await fetch('https://api.phonepe.com/apis/identity-manager/v1/oauth/token', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: tokenParams.toString(),
-                });
-                const tokenData = await tokenRes.json();
-
-                if (tokenData?.access_token) {
-                    const refundRes = await fetch('https://api.phonepe.com/apis/pg/payments/v2/refund', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `O-Bearer ${tokenData.access_token}`,
-                        },
-                        body: JSON.stringify({
-                            merchantRefundId: merchantRefundId || `RF_${Date.now()}`,
-                            originalMerchantOrderId,
-                            amount: Math.round(Number(amount) * 100),
-                        }),
-                    });
-                    const refundData = await refundRes.json();
-                    return {
-                        success: refundData?.state === 'PENDING' || refundData?.state === 'COMPLETED' || refundData?.refundId ? true : false,
-                        refundId: refundData?.refundId || merchantRefundId,
-                        amount: refundData?.amount || Math.round(Number(amount) * 100),
-                        state: refundData?.state || 'PENDING',
-                        data: refundData,
-                    };
-                }
-            }
-        } catch (directErr) {
-            console.warn('Direct V2 refund note:', directErr?.message);
         }
 
         return { success: false, error: 'Failed to initiate refund' };
@@ -959,8 +813,8 @@ export const phonepeApi = {
     // 4. Check Refund Status API
     checkRefundStatus: async (merchantRefundId) => {
         try {
-            const { data } = await apiClient.get(`/api/phonepe/refund/status/${merchantRefundId}`);
-            if (data?.data) return data;
+            const { data } = await apiClient.get(`/api/phonepe/refund/status/${merchantRefundId}`, { timeout: 15000 });
+            if (data?.data || typeof data?.success === 'boolean') return data;
         } catch (err) {
             console.warn('PhonePe refund status worker note:', err?.message);
         }
@@ -969,6 +823,86 @@ export const phonepeApi = {
 };
 
 
+
+// ============================================
+// SHIPPING SETTINGS API (Direct Supabase DB)
+// ============================================
+const DEFAULT_SHIPPING_SETTINGS = {
+    id: 'default',
+    shipping_charge: 0,
+    label: 'Shipping Charge',
+    is_enabled: true,
+    updated_at: null,
+};
+
+export const shippingApi = {
+    getSettings: async () => {
+        try {
+            const { data, error } = await supabase
+                .from('shipping_settings')
+                .select('*')
+                .eq('id', 'default')
+                .maybeSingle();
+
+            if (error) throw error;
+
+            return {
+                success: true,
+                tableMissing: false,
+                data: data
+                    ? {
+                        ...DEFAULT_SHIPPING_SETTINGS,
+                        ...data,
+                        shipping_charge: Number(data.shipping_charge) || 0,
+                        is_enabled: data.is_enabled !== false,
+                    }
+                    : { ...DEFAULT_SHIPPING_SETTINGS },
+            };
+        } catch (err) {
+            console.warn('Supabase shipping settings fetch note:', err?.message);
+            return {
+                success: false,
+                tableMissing: isTableMissingError(err),
+                error: err?.message,
+                data: { ...DEFAULT_SHIPPING_SETTINGS },
+            };
+        }
+    },
+
+    updateSettings: async (settingsData) => {
+        try {
+            const rawCharge = Number(settingsData.shipping_charge);
+            const shipping_charge = Number.isFinite(rawCharge) && rawCharge >= 0
+                ? Number(rawCharge.toFixed(2))
+                : 0;
+            const label = (settingsData.label || 'Shipping Charge').trim() || 'Shipping Charge';
+            const is_enabled = settingsData.is_enabled !== false;
+
+            const payload = {
+                id: 'default',
+                shipping_charge,
+                label,
+                is_enabled,
+                updated_at: new Date().toISOString(),
+            };
+
+            const { data, error } = await supabase
+                .from('shipping_settings')
+                .upsert([payload], { onConflict: 'id' })
+                .select();
+
+            if (error) throw error;
+            return { success: true, data: data?.[0] || payload };
+        } catch (err) {
+            console.error('Supabase shipping settings update error:', err);
+            return {
+                success: false,
+                tableMissing: isTableMissingError(err),
+                error: err?.message || 'Failed to save shipping settings',
+            };
+        }
+    },
+};
 
 // ============================================
 // CONTACT API

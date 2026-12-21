@@ -424,6 +424,31 @@ export default function MyOrdersPage() {
                                             </div>
                                         )}
 
+                                        {/* Order Amount Breakdown */}
+                                        {(() => {
+                                            const shippingAmt = Number(order.shipping_charge) || 0;
+                                            const subtotalAmt = order.subtotal != null ? Number(order.subtotal) : Math.max(0, (Number(order.total) || 0) - shippingAmt);
+                                            return (
+                                                <div style={{
+                                                    display: 'flex',
+                                                    flexWrap: 'wrap',
+                                                    justifyContent: 'space-between',
+                                                    gap: '0.75rem',
+                                                    padding: '0.65rem 0.9rem',
+                                                    borderRadius: '0.6rem',
+                                                    backgroundColor: '#FAF9F7',
+                                                    border: '1px solid #F0EDE8',
+                                                    fontFamily: 'Poppins, sans-serif',
+                                                    fontSize: '0.76rem',
+                                                    color: '#666666',
+                                                }}>
+                                                    <span>Subtotal: <strong style={{ color: 'var(--color-primary)' }}>{formatPrice(subtotalAmt)}</strong></span>
+                                                    <span>Shipping Charge: <strong style={{ color: shippingAmt === 0 ? '#2E7D32' : 'var(--color-primary)' }}>{shippingAmt === 0 ? `Free (${formatPrice(0)})` : formatPrice(shippingAmt)}</strong></span>
+                                                    <span>Grand Total: <strong style={{ color: '#C8A24F' }}>{formatPrice(order.total)}</strong></span>
+                                                </div>
+                                            );
+                                        })()}
+
                                         {/* Footer Info & WhatsApp Support */}
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', paddingTop: '0.25rem' }}>
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontFamily: 'Poppins, sans-serif', fontSize: '0.75rem', color: '#666666' }}>
