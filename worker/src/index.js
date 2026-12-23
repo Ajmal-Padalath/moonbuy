@@ -423,8 +423,7 @@ export default {
 
                     await notifyCustomerWhatsApp(env, createdOrder, 'pending');
                 } else {
-                    // Local fallback response when DB environment vars are not yet bound
-                    createdOrder = { ...orderPayload[0], id: `local-${Date.now()}` };
+                    return errorResponse('Supabase credentials are not configured on Worker', 503);
                 }
 
                 return jsonResponse({

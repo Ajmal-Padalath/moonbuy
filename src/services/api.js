@@ -42,10 +42,12 @@ apiClient.interceptors.response.use(
 export const ordersApi = {
     // 1. Create order & insert into Supabase DB
     create: async (orderPayload) => {
-        // Attempt Worker API submission first
+        // Attempt Worker API submission first (only accept genuinely persisted DB records)
         try {
             const { data } = await apiClient.post('/api/orders', orderPayload);
-            if (data?.success && data?.data) return data;
+            if (data?.success && data?.data?.id && !String(data.data.id).startsWith('local-')) {
+                return data;
+            }
         } catch {
             // Fallback directly to Supabase client
         }
@@ -66,9 +68,9 @@ export const ordersApi = {
                     city: orderPayload.city || '',
                     state: orderPayload.state || '',
                     pincode: orderPayload.pincode || '',
-                    subtotal: orderPayload.subtotal || orderPayload.total,
-                    shipping_charge: orderPayload.shipping_charge || 0,
-                    discount: orderPayload.discount || 0,
+                    subtotal: orderPayload.subtotal ?? orderPayload.total,
+                    shipping_charge: orderPayload.shipping_charge ?? 0,
+                    discount: orderPayload.discount ?? 0,
                     total: orderPayload.total,
                     payment_method: orderPayload.payment_method || 'PhonePe / UPI Gateway',
                     payment_status: orderPayload.payment_status || 'pending',
@@ -80,18 +82,23 @@ export const ordersApi = {
 
             if (!orderErr && dbData && dbData.length > 0) {
                 insertedOrder = dbData[0];
-                // Insert Order Items if table exists
+                // Insert Order Items
                 if (orderPayload.items && orderPayload.items.length > 0) {
                     const itemsPayload = orderPayload.items.map(item => ({
                         order_id: insertedOrder.id,
-                        product_id: item.product_id,
+                        product_id: String(item.product_id),
                         product_name: item.product_name,
                         product_image: item.product_image || null,
-                        price: item.price,
-                        quantity: item.quantity,
-                        total: item.total || (item.price * item.quantity),
+                        price: Number(item.price) || 0,
+                        quantity: Number(item.quantity) || 1,
+                        total: Number(item.total ?? ((Number(item.price) || 0) * (Number(item.quantity) || 1))),
                     }));
-                    await supabase.from('order_items').insert(itemsPayload).catch(() => { });
+                    const { error: itemsErr } = await supabase
+                        .from('order_items')
+                        .insert(itemsPayload);
+                    if (itemsErr) {
+                        console.warn('Supabase Order Items Insert Warning:', itemsErr.message);
+                    }
                 }
             } else if (orderErr) {
                 console.warn('Supabase Order Insert Warning:', orderErr.message);
@@ -129,6 +136,38 @@ export const ordersApi = {
             .single();
 
         return { success: true, data: dbOrder };
+    },
+
+    getByOrderNumber: async (orderNumber) => {
+        if (!orderNumber) return { success: false, data: null };
+        const { data: dbOrder, error } = await supabase
+            .from('orders')
+            .select('*, order_items(*)')
+            .eq('order_number', orderNumber)
+            .maybeSingle();
+
+        if (error) {
+            console.warn('Order lookup by number note:', error.message);
+        }
+        return { success: !!dbOrder, data: dbOrder || null };
+    },
+
+    markPaymentCompleted: async (id) => {
+        if (!id || String(id).startsWith('local-')) return { success: false };
+        const { data, error } = await supabase
+            .from('orders')
+            .update({
+                payment_status: 'completed',
+                order_status: 'confirmed',
+                updated_at: new Date().toISOString(),
+            })
+            .eq('id', id)
+            .select();
+        if (error) {
+            console.warn('Order payment update note:', error.message);
+            return { success: false };
+        }
+        return { success: true, data: data?.[0] || null };
     },
 
     // 3. Admin: Fetch all orders from Supabase DB

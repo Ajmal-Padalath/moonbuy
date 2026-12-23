@@ -119,17 +119,26 @@ export default function CheckoutPage() {
 
             // 2. Initiate PhonePe Payment Gateway session
             let phonepeRes = null;
+            const successRedirectUrl = `${window.location.origin}/order-success?order=${encodeURIComponent(orderNum)}`;
             try {
                 phonepeRes = await phonepeApi.initiatePayment({
                     amount: netTotal,
                     orderId: createdOrder.id || `local-${Date.now()}`,
                     orderNumber: orderNum,
                     phone: cleanPhone,
-                    redirectUrl: `${window.location.origin}/order-success`,
+                    redirectUrl: successRedirectUrl,
                 });
             } catch (initErr) {
                 console.warn('PhonePe initiate note:', initErr);
             }
+
+            const activeTxnId = phonepeRes?.txnId || `TX_${orderNum.replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;
+            try {
+                sessionStorage.setItem('sh_pending_payment_order', JSON.stringify({
+                    order: createdOrder,
+                    txnId: activeTxnId,
+                }));
+            } catch {}
 
             const formattedAmount = Number(netTotal || 0).toFixed(2);
             const phonepeUrl = phonepeRes?.paymentUrl || import.meta.env.VITE_PHONEPE_GATEWAY_URL || 
@@ -137,26 +146,10 @@ export default function CheckoutPage() {
 
             const targetUrl = phonepeRes?.redirectUrl || phonepeRes?.paymentUrl;
 
-            // 1. Direct PG pay page redirect / SDK invoke if active live merchant gateway returns URL
+            // 1. Direct PG pay page redirect in same tab (preserves referrer & session without popup/new-tab issues)
             if (targetUrl && !phonepeRes?.isFallback && targetUrl.startsWith('http')) {
                 toast.success('Redirecting to PhonePe Payment Gateway...');
                 clearCart();
-                if (window.PhonePeCheckout && typeof window.PhonePeCheckout.transact === 'function') {
-                    try {
-                        window.PhonePeCheckout.transact({
-                            tokenUrl: targetUrl,
-                            type: 'REDIRECT',
-                            callback: (response) => {
-                                if (response === 'CONCLUDED') {
-                                    navigate('/order-success', { state: { order: createdOrder } });
-                                }
-                            },
-                        });
-                        return;
-                    } catch (sdkErr) {
-                        console.warn('PhonePe SDK Note:', sdkErr);
-                    }
-                }
                 window.location.href = targetUrl;
                 return;
             }
@@ -166,7 +159,7 @@ export default function CheckoutPage() {
             navigate('/payment/phonepe', {
                 state: {
                     order: createdOrder,
-                    txnId: phonepeRes?.txnId || `MT_${orderNum}_${Date.now()}`,
+                    txnId: activeTxnId,
                     paymentUrl: phonepeUrl,
                 },
             });

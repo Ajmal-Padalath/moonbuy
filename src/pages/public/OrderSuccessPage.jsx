@@ -8,28 +8,67 @@ import SEOHead from '@/components/common/SEOHead';
 import { BRAND, UPI_CONFIG } from '@/constants';
 import { phonepeApi, ordersApi } from '@/services/api';
 
+function readStoredPendingOrder() {
+    try {
+        const raw = sessionStorage.getItem('sh_pending_payment_order');
+        if (raw) return JSON.parse(raw);
+    } catch {}
+    return null;
+}
+
 export default function OrderSuccessPage() {
     const location = useLocation();
-    const initialOrder = location.state?.order;
-    const txnId = location.state?.txnId;
+    const storedPending = readStoredPendingOrder();
+    const searchParams = new URLSearchParams(location.search);
+    const queryOrderNum = searchParams.get('order') || '';
+
+    const initialOrder = location.state?.order || storedPending?.order || null;
+    const txnId = location.state?.txnId || storedPending?.txnId || null;
 
     const [order, setOrder] = useState(initialOrder);
+    const [isLoadingOrder, setIsLoadingOrder] = useState(!initialOrder && !!queryOrderNum);
     const [isVerifying, setIsVerifying] = useState(false);
 
     useEffect(() => {
-        if (txnId && order?.payment_status !== 'paid') {
+        if (!order && queryOrderNum) {
+            setIsLoadingOrder(true);
+            ordersApi.getByOrderNumber(queryOrderNum)
+                .then(res => {
+                    if (res?.data) setOrder(res.data);
+                })
+                .catch(() => {})
+                .finally(() => setIsLoadingOrder(false));
+        }
+    }, [order, queryOrderNum]);
+
+    const orderId = order?.id;
+    const paymentStatus = order?.payment_status;
+
+    useEffect(() => {
+        if (txnId && orderId && paymentStatus !== 'paid' && paymentStatus !== 'completed') {
             setIsVerifying(true);
             phonepeApi.checkStatus(txnId).then(res => {
                 if (res?.state === 'COMPLETED' || res?.success) {
                     toast.success('Payment Status Verified: COMPLETED');
-                    setOrder(prev => ({ ...prev, payment_status: 'paid', order_status: 'confirmed' }));
-                    if (order?.id && !order.id.startsWith('local-')) {
-                        ordersApi.updateStatus(order.id, 'confirmed').catch(() => {});
+                    setOrder(prev => prev ? { ...prev, payment_status: 'paid', order_status: 'confirmed' } : prev);
+                    if (!String(orderId).startsWith('local-')) {
+                        ordersApi.markPaymentCompleted(orderId).catch(() => {});
                     }
+                    try {
+                        sessionStorage.removeItem('sh_pending_payment_order');
+                    } catch {}
                 }
             }).catch(() => {}).finally(() => setIsVerifying(false));
         }
-    }, [txnId]);
+    }, [txnId, orderId, paymentStatus]);
+
+    if (isLoadingOrder) {
+        return (
+            <div style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FAF9F7' }}>
+                <p style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.9rem', color: '#888888' }}>Confirming your order...</p>
+            </div>
+        );
+    }
 
     // Guard: if accessed directly without order context, redirect home
     if (!order) {
@@ -66,8 +105,13 @@ export default function OrderSuccessPage() {
 
             <p className="text-label" style={{ color: '#C8A24F', marginBottom: '0.5rem' }}>✦ Thank You for Your Patronage ✦</p>
             <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '2.5rem', fontWeight: 400, color: 'var(--color-primary)', marginBottom: '1.5rem', lineHeight: 1.2 }}>
-              {order.payment_status === 'paid' || order.order_status === 'confirmed' ? 'Order Confirmed & Payment Verified!' : 'Order Saved Successfully!'}
+              {order.payment_status === 'paid' || order.payment_status === 'completed' || order.order_status === 'confirmed' ? 'Order Confirmed & Payment Verified!' : 'Order Saved Successfully!'}
             </h1>
+            {isVerifying && (
+              <p style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.78rem', color: '#5F259F', marginBottom: '1rem', fontWeight: 500 }}>
+                Verifying PhonePe payment status...
+              </p>
+            )}
             <div className="gold-line" style={{ marginBottom: '2rem' }}/>
 
             {order.payment_status === 'paid' || order.order_status === 'confirmed' ? (
