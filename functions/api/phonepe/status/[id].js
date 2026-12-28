@@ -9,8 +9,8 @@ export async function onRequestGet(context) {
             );
         }
 
-        const clientId = context.env?.PHONEPE_CLIENT_ID || 'SU2608201758067648753869';
-        const clientSecret = context.env?.PHONEPE_CLIENT_SECRET || '38f85c24-472a-492c-8dc4-cc6259a8f7af';
+        const clientId = context.env?.PHONEPE_CLIENT_ID || '';
+        const clientSecret = context.env?.PHONEPE_CLIENT_SECRET || '';
         const clientVersion = context.env?.PHONEPE_CLIENT_VERSION || '1';
 
         // Step 1: Generate Authorization Token

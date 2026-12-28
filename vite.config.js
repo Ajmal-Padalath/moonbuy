@@ -33,8 +33,8 @@ function phonepeDevPlugin() {
                         const protocol = req.headers['x-forwarded-proto'] || 'http';
                         const redirect_url = body.redirect_url || `${protocol}://${hostHeader}/order-success`;
 
-                        const clientId = 'SU2608201758067648753869';
-                        const clientSecret = '38f85c24-472a-492c-8dc4-cc6259a8f7af';
+                        const clientId = '';
+                        const clientSecret = '';
                         const clientVersion = '1';
 
                         const txnId = `TX_${order_number.toString().replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;

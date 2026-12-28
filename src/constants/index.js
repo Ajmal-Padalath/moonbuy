@@ -65,12 +65,12 @@ export const UPI_CONFIG = {
 };
 
 export const PHONEPE_CONFIG = {
-    clientId: 'SU2608201758067648753869',
+    clientId: '',
     clientVersion: 1,
-    clientSecret: '38f85c24-472a-492c-8dc4-cc6259a8f7af',
+    clientSecret: '',
     index: 1,
-    merchantId: 'SU2608201758067648753869',
-    saltKey: '38f85c24-472a-492c-8dc4-cc6259a8f7af',
+    merchantId: '',
+    saltKey: '',
     saltIndex: 1,
     hostUrl: 'https://api.phonepe.com/apis/hermes',
 };

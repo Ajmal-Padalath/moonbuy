@@ -12,8 +12,8 @@ export async function onRequestPost(context) {
         const redirect_url = body.redirect_url || `${url.origin}/order-success`;
 
         // PhonePe Merchant Credentials (or environment variables context.env.PHONEPE_CLIENT_ID)
-        const clientId = context.env?.PHONEPE_CLIENT_ID || 'SU2608201758067648753869';
-        const clientSecret = context.env?.PHONEPE_CLIENT_SECRET || '38f85c24-472a-492c-8dc4-cc6259a8f7af';
+        const clientId = context.env?.PHONEPE_CLIENT_ID || '';
+        const clientSecret = context.env?.PHONEPE_CLIENT_SECRET || '';
         const clientVersion = context.env?.PHONEPE_CLIENT_VERSION || '1';
 
         const txnId = `TX_${order_number.toString().replace(/[^a-zA-Z0-9]/g, '')}_${Date.now()}`;

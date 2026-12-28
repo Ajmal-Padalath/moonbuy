@@ -65,8 +65,8 @@ export default function AdminLayout() {
                         <path d="M12 7.5L13 11L16.5 12L13 13L12 16.5L11 13L7.5 12L11 11L12 7.5Z" fill="var(--color-primary)" />
                     </svg>
                     <div>
-                        <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.25rem', fontWeight: 600, letterSpacing: '0.05em' }}>
-                            ITHAL
+                        <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.25rem', fontWeight: 600, letterSpacing: '0.05em',color: '#C9A36A' }}>
+                            Moonbuy.in
                         </h1>
                         <p style={{ fontSize: '0.65rem', fontFamily: 'Poppins, sans-serif', color: '#C9A36A', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
                             Orders Admin Console

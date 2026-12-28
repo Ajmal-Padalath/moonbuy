@@ -85,8 +85,8 @@ export default {
         const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || '';
 
         // PhonePe Checkout V2 Credentials
-        const phonepeClientId = env.PHONEPE_CLIENT_ID || env.PHONEPE_MERCHANT_ID || 'SU2608201758067648753869';
-        const phonepeClientSecret = env.PHONEPE_CLIENT_SECRET || env.PHONEPE_SALT_KEY || '38f85c24-472a-492c-8dc4-cc6259a8f7af';
+        const phonepeClientId = env.PHONEPE_CLIENT_ID || env.PHONEPE_MERCHANT_ID || '';
+        const phonepeClientSecret = env.PHONEPE_CLIENT_SECRET || env.PHONEPE_SALT_KEY || '';
         const phonepeClientVersion = String(env.PHONEPE_CLIENT_VERSION || env.PHONEPE_SALT_INDEX || '1');
         const phonepeAuthHost = env.PHONEPE_AUTH_HOST_URL || 'https://api.phonepe.com/apis/identity-manager';
         const phonepePgHost = env.PHONEPE_PG_HOST_URL || 'https://api.phonepe.com/apis/pg';
