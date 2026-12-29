@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
         }
     };
     return (<>
-      <SEOHead title="Admin Login – ITHAL" description="Access the management backend controls dashboard."/>
+      <SEOHead title="Admin Login – Moonbuy" description="Access the management backend controls dashboard."/>
 
       <div style={{
             minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -54,7 +54,7 @@ export default function AdminLoginPage() {
               <Sparkles size={26}/>
             </div>
             <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '2rem', color: 'white', fontWeight: 300, letterSpacing: '0.05em' }}>
-              ITHAL
+              Moonbuy
             </h1>
             <p style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.7rem', color: '#C8A24F', textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: '0.25rem' }}>
               Backoffice Platform Portal

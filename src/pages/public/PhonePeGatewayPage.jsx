@@ -112,7 +112,7 @@ export default function PhonePeGatewayPage() {
 
     return (
         <>
-            <SEOHead title="PhonePe Payment Gateway – ITHAL" description="Complete payment securely via PhonePe Payment Gateway" />
+            <SEOHead title="PhonePe Payment Gateway – Moonbuy" description="Complete payment securely via PhonePe Payment Gateway" />
 
             <div style={{ backgroundColor: '#5F259F', minHeight: '100vh', color: '#FFFFFF', fontFamily: 'Poppins, sans-serif' }}>
                 {/* Gateway Top Bar */}

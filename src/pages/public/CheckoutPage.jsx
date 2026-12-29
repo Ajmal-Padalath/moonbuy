@@ -233,7 +233,7 @@ export default function CheckoutPage() {
 
     return (
         <>
-            <SEOHead title="Secure Checkout – ITHAL" description="Complete your luxury jewellery order securely via PhonePe / UPI Payment Gateway."/>
+            <SEOHead title="Secure Checkout – Moonbuy" description="Complete your luxury jewellery order securely via PhonePe / UPI Payment Gateway."/>
 
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '3.5rem 0' }}>
                 <div className="container-luxury">

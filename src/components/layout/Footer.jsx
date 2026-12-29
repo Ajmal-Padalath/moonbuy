@@ -112,7 +112,7 @@ export default function Footer() {
                 }}>
                   <img 
                     src="/logo.png" 
-                    alt="ITHAL Logo" 
+                    alt="Moonbuy Logo" 
                     style={{ 
                       height: '100%',
                       width: '100%',
@@ -130,7 +130,7 @@ export default function Footer() {
                       lineHeight: 1,
                       textTransform: 'uppercase',
                   }}>
-                    ITHAL
+                    Moonbuy
                   </span>
                   <span style={{
                       fontFamily: 'Cormorant Garamond, serif',

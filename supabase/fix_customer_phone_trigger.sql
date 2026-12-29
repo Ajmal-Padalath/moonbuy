@@ -1,5 +1,5 @@
 -- ============================================================================
--- ITHAL (Shine Heaven) - Fix Customer Phone Number Sync on Auth Signup
+-- Moonbuy (Shine Heaven) - Fix Customer Phone Number Sync on Auth Signup
 -- Run this in Supabase Dashboard -> SQL Editor
 -- ============================================================================
 

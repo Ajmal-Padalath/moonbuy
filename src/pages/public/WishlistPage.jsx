@@ -16,7 +16,7 @@ export default function WishlistPage() {
 
     return (
         <>
-            <SEOHead title="Your Wishlist – ITHAL" description="View your saved luxury imitation jewellery pieces at ITHAL." />
+            <SEOHead title="Your Wishlist – Moonbuy" description="View your saved luxury imitation jewellery pieces at Moonbuy." />
 
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '3.5rem 0' }}>
                 <div className="container-luxury">

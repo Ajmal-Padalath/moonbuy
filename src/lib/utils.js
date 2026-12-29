@@ -103,12 +103,12 @@ export function formatWhatsAppPhone(phone) {
 
 const STATUS_WHATSAPP_MESSAGES = {
     pending: 'has been received and is pending confirmation',
-    confirmed: 'has been *confirmed*! Thank you for shopping with ITHAL',
+    confirmed: 'has been *confirmed*! Thank you for shopping with Moonbuy',
     packed: 'has been *packed* with care and is ready for dispatch',
     processing: 'is currently being *packed & prepared*',
     dispatched: 'has been *dispatched* and is on its way to you',
     shipped: 'has been *shipped* and is on its way to you',
-    delivered: 'has been *delivered*. We hope you love your ITHAL jewellery!',
+    delivered: 'has been *delivered*. We hope you love your Moonbuy jewellery!',
     cancelled: 'has been *cancelled*. Please reach out if you have any questions',
 };
 
@@ -132,13 +132,13 @@ export function buildOrderWhatsAppUrl(order, statusOverride) {
 
     const message = [
         `Hi ${order.customer_name || 'there'},`,
-        `Your ITHAL order *#${order.order_number}* ${statusText}.`,
+        `Your Moonbuy order *#${order.order_number}* ${statusText}.`,
         itemsList,
         `\n*Product Subtotal:* ${formatPrice(subtotalAmt)}`,
         `*Shipping Charge:* ${shippingAmt === 0 ? `Free (${formatPrice(0)})` : formatPrice(shippingAmt)}`,
         `*Grand Total:* ${formatPrice(order.total || 0)}`,
         order.customer_address ? `*Delivery Address:* ${order.customer_address}${order.city ? `, ${order.city}` : ''}` : '',
-        `\nThank you for choosing *ITHAL – Everyday Elegance* ✨`,
+        `\nThank you for choosing *Moonbuy – Everyday Elegance* ✨`,
     ]
         .filter(Boolean)
         .join('\n');

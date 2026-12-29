@@ -29,7 +29,7 @@ function HeroSection() {
                     <source media="(min-width: 768px)" srcSet="/hero-jewellery1.png" />
                     <img 
                         src="/hero-jewellery.png" 
-                        alt="Everyday Elegance - ITHAL" 
+                        alt="Everyday Elegance - Moonbuy" 
                         className="hero-banner-img"
                     />
                 </picture>
@@ -206,7 +206,7 @@ function WhyChooseSection() {
             ✦ Our Promise ✦
           </p>
           <h2 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 'clamp(1.8rem, 3.5vw, 3rem)', fontWeight: 400, color: '#FAF9F7', marginBottom: '0.75rem' }}>
-            Why Choose ITHAL?
+            Why Choose Moonbuy?
           </h2>
           <div className="gold-line"/>
         </div>
@@ -388,9 +388,9 @@ import { Helmet } from 'react-helmet-async';
 export default function HomePage() {
     return (<>
       <Helmet>
-        <title>ITHAL – Premium Imitation Jewellery</title>
-        <meta name="description" content="Discover luxury imitation jewellery at ITHAL. Shop necklaces, earrings, bracelets, rings, anklets & gift sets. Premium quality, elegant designs, fast delivery across India."/>
-        <meta property="og:title" content="ITHAL – Premium Imitation Jewellery"/>
+        <title>Moonbuy – Premium Imitation Jewellery</title>
+        <meta name="description" content="Discover luxury imitation jewellery at Moonbuy. Shop necklaces, earrings, bracelets, rings, anklets & gift sets. Premium quality, elegant designs, fast delivery across India."/>
+        <meta property="og:title" content="Moonbuy – Premium Imitation Jewellery"/>
         <meta property="og:description" content="Shop premium imitation jewellery. Elegance. Quality. Luxury."/>
         <meta property="og:type" content="website"/>
         <meta name="twitter:card" content="summary_large_image"/>

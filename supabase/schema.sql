@@ -1,5 +1,5 @@
 -- ====================================================================
--- ITHAL ECOMMERCE - SUPABASE DATABASE SCHEMA
+-- Moonbuy ECOMMERCE - SUPABASE DATABASE SCHEMA
 -- Note: Products are maintained as static files in the React repository.
 -- This schema handles ONLY customer order processing and records.
 -- ====================================================================

@@ -83,9 +83,9 @@ export default function ProductPage() {
         }
         navigate('/checkout');
     };
-    const whatsappMessage = encodeURIComponent(`Hi ITHAL, I'm interested in buying: ${product.name} (SKU: ${product.sku || product.id}) priced at ${formatPrice(displayPrice)}. Please share availability.`);
+    const whatsappMessage = encodeURIComponent(`Hi IMoonbuyTHAL, I'm interested in buying: ${product.name} (SKU: ${product.sku || product.id}) priced at ${formatPrice(displayPrice)}. Please share availability.`);
     return (<>
-      <SEOHead title={`${product.name} – ITHAL`} description={product.short_description || product.description} ogImage={primaryImage} ogType="product"/>
+      <SEOHead title={`${product.name} – Moonbuy`} description={product.short_description || product.description} ogImage={primaryImage} ogType="product"/>
 
       <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '3.5rem 0' }}>
         <div className="container-luxury">

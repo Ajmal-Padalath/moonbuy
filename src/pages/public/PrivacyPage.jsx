@@ -2,7 +2,7 @@ import SEOHead from '@/components/common/SEOHead';
 import { BRAND } from '@/constants';
 export default function PrivacyPage() {
     return (<>
-      <SEOHead title="Privacy Policy – ITHAL" description="Privacy policy page detailing how we protect and manage your personal data."/>
+      <SEOHead title="Privacy Policy – Moonbuy" description="Privacy policy page detailing how we protect and manage your personal data."/>
       <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '4rem 0' }}>
         <div className="container-luxury" style={{ maxWidth: '800px', backgroundColor: 'white', padding: '3rem', borderRadius: '1rem', border: '1px solid #E8E4DE' }}>
           <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '2.5rem', fontWeight: 400, marginBottom: '0.5rem' }}>Privacy Policy</h1>
@@ -11,7 +11,7 @@ export default function PrivacyPage() {
 
           <div style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.9rem', color: '#555555', lineHeight: 1.8, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <p>
-              Welcome to ITHAL. We value your privacy and are committed to protecting your personal information. This Privacy Policy describes how we collect, use, and process your data when you visit or purchase from our website.
+              Welcome to Moonbuy. We value your privacy and are committed to protecting your personal information. This Privacy Policy describes how we collect, use, and process your data when you visit or purchase from our website.
             </p>
 
             <h2 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: '1.5rem', fontWeight: 500, color: 'var(--color-primary)', marginTop: '1rem' }}>1. Information We Collect</h2>

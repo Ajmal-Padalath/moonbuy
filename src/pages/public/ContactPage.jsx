@@ -48,7 +48,7 @@ export default function ContactPage() {
         }
     };
     return (<>
-      <SEOHead title="Contact Us – ITHAL" description="Get in touch with ITHAL customer support team. Reach out via WhatsApp, phone, email, or send us a message directly."/>
+      <SEOHead title="Contact Us – Moonbuy" description="Get in touch with Moonbuy customer support team. Reach out via WhatsApp, phone, email, or send us a message directly."/>
 
       <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', paddingTop: '3rem', paddingBottom: '5rem' }}>
         <div className="container-luxury">

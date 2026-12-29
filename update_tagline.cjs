@@ -36,8 +36,8 @@ files.forEach(file => {
   let original = content;
 
   // Replacements
-  content = content.replace(/ITHAL By Arya/g, 'ITHAL');
-  content = content.replace(/ITHAL BY ARYA/gi, 'ITHAL');
+  content = content.replace(/Moonbuy By Ajmal/g, 'Moonbuy');
+  content = content.replace(/Moonbuy BY Ajmal/gi, 'Moonbuy');
   
   if (content !== original) {
     fs.writeFileSync(file, content, 'utf8');

@@ -59,7 +59,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login' }) {
         mode === 'login'
             ? 'Sign in to access your orders & saved wishlist'
             : mode === 'register'
-                ? 'Join ITHAL & link orders to your phone and email'
+                ? 'Join Moonbuy & link orders to your phone and email'
                 : 'Ordered as a guest? Sign in with your checkout phone number';
 
     return (

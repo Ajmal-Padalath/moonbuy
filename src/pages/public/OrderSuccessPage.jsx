@@ -90,10 +90,10 @@ export default function OrderSuccessPage() {
         toast.success(`Amount ₹${order.total} copied!`);
     };
 
-    const whatsappMessage = encodeURIComponent(`Hi ITHAL, I have placed order: ${order.order_number || 'Order'}. Please confirm my order details.`);
+    const whatsappMessage = encodeURIComponent(`Hi Moonbuy, I have placed order: ${order.order_number || 'Order'}. Please confirm my order details.`);
 
     return (<>
-      <SEOHead title="Order Placed Successfully – ITHAL" description="Thank you for your purchase. We are verifying your order payment."/>
+      <SEOHead title="Order Placed Successfully – Moonbuy" description="Thank you for your purchase. We are verifying your order payment."/>
 
       <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '4rem 0' }}>
         <div className="container-luxury" style={{ maxWidth: '640px' }}>

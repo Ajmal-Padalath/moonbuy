@@ -6,8 +6,8 @@ export default function TermsPage() {
     return (
         <>
             <SEOHead
-                title="Terms & Conditions – ITHAL"
-                description="Terms and conditions governing the use of ITHAL website and purchases. This website is managed by ARYA N M."
+                title="Terms & Conditions – Moonbuy"
+                description="Terms and conditions governing the use of Moonbuy website and purchases. This website is managed by ARYA N M."
             />
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '4rem 0 6rem' }}>
                 <div className="container-luxury" style={{ maxWidth: '900px' }}>
@@ -40,7 +40,7 @@ export default function TermsPage() {
                             maxWidth: '600px',
                             margin: '0 auto'
                         }}>
-                            Please read these terms carefully before accessing or placing an order on ITHAL.
+                            Please read these terms carefully before accessing or placing an order on Moonbuy.
                         </p>
                         <div className="gold-line-center" style={{ margin: '1.5rem auto 0', width: '80px', height: '2px', backgroundColor: '#C8A24F' }} />
                     </div>
@@ -73,7 +73,7 @@ export default function TermsPage() {
                                     </h2>
                                 </div>
                                 <p style={{ paddingLeft: '1.25rem' }}>
-                                    <strong>This website is managed by ARYA N M.</strong> By accessing, browsing, or placing an order on this website (ITHAL), you agree to comply with and be bound by these Terms and Conditions in full.
+                                    <strong>This website is managed by ARYA N M.</strong> By accessing, browsing, or placing an order on this website (Moonbuy), you agree to comply with and be bound by these Terms and Conditions in full.
                                 </p>
                             </section>
 
@@ -118,7 +118,7 @@ export default function TermsPage() {
                                     </h2>
                                 </div>
                                 <p style={{ paddingLeft: '1.25rem' }}>
-                                    Under no circumstances shall ITHAL or ARYA N M be liable for direct, indirect, incidental, or consequential damages resulting from your use of the products, delivery delays by third-party courier services, or reliance on information presented within the website.
+                                    Under no circumstances shall Moonbuy or ARYA N M be liable for direct, indirect, incidental, or consequential damages resulting from your use of the products, delivery delays by third-party courier services, or reliance on information presented within the website.
                                 </p>
                             </section>
                         </div>

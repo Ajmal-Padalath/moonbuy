@@ -106,7 +106,7 @@ export default function RouteTransitionLoader() {
                             color: '#401F24',
                             textTransform: 'uppercase',
                         }}>
-                            ITHAL
+                            Moonbuy
                         </h4>
                         <span style={{
                             fontFamily: 'Cormorant Garamond, serif',

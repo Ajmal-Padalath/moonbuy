@@ -1,5 +1,5 @@
 -- ====================================================================
--- ITHAL ECOMMERCE - PRODUCTS TABLE & SEED MIGRATION
+-- Moonbuy ECOMMERCE - PRODUCTS TABLE & SEED MIGRATION
 -- Safely creates products table, RLS policies, and migrates
 -- all 8 existing jewellery items from static code to Supabase.
 -- ====================================================================

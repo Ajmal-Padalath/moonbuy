@@ -6,7 +6,7 @@ export default function ShippingPage() {
     return (
         <>
             <SEOHead
-                title="Shipping Policy – ITHAL"
+                title="Shipping Policy – Moonbuy"
                 description="All orders will be delivered within 7 days. Learn more about shipping charges, tracking, and delivery timelines."
             />
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '4rem 0 6rem' }}>

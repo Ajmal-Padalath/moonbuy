@@ -22,8 +22,8 @@ export default function CategoryPage() {
     return (
         <>
             <SEOHead
-                title={`${categoryName} Collection – ITHAL`}
-                description={`Explore our premium luxury ${categoryName} collection at ITHAL. Exquisite craftsmanship, elegant designs.`}
+                title={`${categoryName} Collection – Moonbuy`}
+                description={`Explore our premium luxury ${categoryName} collection at Moonbuy. Exquisite craftsmanship, elegant designs.`}
             />
 
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '3rem 0' }}>

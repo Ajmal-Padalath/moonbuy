@@ -1,0 +1,29 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/phonepe/status/:id",
+      "mountPath": "/api/phonepe/status",
+      "method": "GET",
+      "module": [
+        "api/phonepe/status/[id].js:onRequestGet"
+      ]
+    },
+    {
+      "routePath": "/api/phonepe/pay",
+      "mountPath": "/api/phonepe",
+      "method": "POST",
+      "module": [
+        "api/phonepe/pay.js:onRequestPost"
+      ]
+    },
+    {
+      "routePath": "/api/phonepe/refund",
+      "mountPath": "/api/phonepe",
+      "method": "POST",
+      "module": [
+        "api/phonepe/refund.js:onRequestPost"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}

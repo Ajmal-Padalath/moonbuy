@@ -1,5 +1,5 @@
 -- ====================================================================
--- ITHAL ECOMMERCE - CATEGORIES TABLE & SEED MIGRATION
+-- Moonbuy ECOMMERCE - CATEGORIES TABLE & SEED MIGRATION
 -- Creates public.categories table, RLS policies, and seeds
 -- default jewellery categories idempotently.
 -- ====================================================================

@@ -2,16 +2,16 @@
 // BRAND CONSTANTS
 // ============================================
 export const BRAND = {
-    name: 'ITHAL',
+    name: 'Moonbuy',
     tagline: 'Everyday Elegance',
-    fullName: 'ITHAL',
+    fullName: 'Moonbuy.in',
     managedBy: 'ARYA N M',
     description: 'Premium Imitation Jewellery & Luxury Fashion Accessories',
-    email: 'ithal.shoponline@gmail.com',
+    email: 'moonbuy.shoponline@gmail.com',
     phone: '+91 85476 71278',
     whatsapp: '918547671278',
-    instagram: '@the.ithal',
-    instagramUrl: 'https://www.instagram.com/the.ithal/',
+    instagram: '@the.moonbuy',
+    instagramUrl: 'https://www.instagram.com/the.moonbuy/',
     address: 'India',
 };
 // ============================================
@@ -56,7 +56,7 @@ export const ORDER_STATUS = {
 export const UPI_CONFIG = {
     // 1. Enter your actual GPay / PhonePe / Paytm / BHIM UPI ID here:
     upiId: 'aryaasokan901@oksbi',
-    payeeName: 'ITHAL',
+    payeeName: 'Moonbuy',
 
     // 2. To show your actual QR Code image:
     // Save your GPay QR image in the "public" folder (e.g. public/gpay-qr.png)
@@ -125,7 +125,7 @@ export const TESTIMONIALS = [
         name: 'Ananya Patel',
         location: 'Ahmedabad',
         rating: 5,
-        review: 'The packaging was so luxurious. Perfect gift for my mother\'s birthday. The earrings are breathtaking. ITHAL truly lives up to its name!',
+        review: 'The packaging was so luxurious. Perfect gift for my mother\'s birthday. The earrings are breathtaking. Moonbuy truly lives up to its name!',
         avatar: null,
         product: 'Golden Drop Earrings',
     },

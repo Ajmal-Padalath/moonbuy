@@ -105,7 +105,7 @@ export default function CollectionsPage() {
         sortedProducts.sort((a, b) => ((b.is_best_seller || b.isBestSeller) ? 1 : 0) - ((a.is_best_seller || a.isBestSeller) ? 1 : 0));
     }
     return (<>
-      <SEOHead title="Luxury Collections – ITHAL" description="Browse our complete collection of premium necklaces, earrings, bracelets, rings, and gift sets. Handcrafted luxury jewellery items."/>
+      <SEOHead title="Luxury Collections – Moonbuy" description="Browse our complete collection of premium necklaces, earrings, bracelets, rings, and gift sets. Handcrafted luxury jewellery items."/>
 
       <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '3rem 0' }}>
         <div className="container-luxury">

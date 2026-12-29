@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker for ITHAL eCommerce API
+ * Cloudflare Worker for Moonbuy eCommerce API
  * Dedicated ONLY to Order Management & Admin Order Operations
  */
 
@@ -30,7 +30,7 @@ async function notifyCustomerWhatsApp(env, order, status) {
     const waPhone = digits.length === 10 ? `91${digits}` : digits;
     if (!waPhone) return;
 
-    const messageText = `Hi ${order.customer_name || 'there'}, your ITHAL order #${order.order_number} status is now: ${status}. Total: ₹${order.total || 0}. Thank you for shopping with ITHAL!`;
+    const messageText = `Hi ${order.customer_name || 'there'}, your Moonbuy order #${order.order_number} status is now: ${status}. Total: ₹${order.total || 0}. Thank you for shopping with Moonbuy!`;
 
     // 1. Optional custom webhook (e.g. Interakt / AiSensy / Make / n8n)
     if (env.WHATSAPP_WEBHOOK_URL) {
@@ -81,8 +81,8 @@ export default {
         const path = url.pathname;
         const method = request.method;
 
-        const supabaseUrl = env.SUPABASE_URL || '';
-        const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || '';
+        const supabaseUrl = env.SUPABASE_URL || 'https://mjbhmawcjyucahflddwx.supabase.co';
+        const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY || 'sb_publishable_D5j21zjbT2evNbSLf67fMw_aZZdLR56';
 
         // PhonePe Checkout V2 Credentials
         const phonepeClientId = env.PHONEPE_CLIENT_ID || env.PHONEPE_MERCHANT_ID || '';
@@ -186,7 +186,7 @@ export default {
 
                     // Fallback to direct UPI intent URL if gateway returns an error
                     const targetUpiId = env.UPI_ID || 'aryaasokan901@oksbi';
-                    const upiFallbackUrl = `upi://pay?pa=${targetUpiId}&pn=${encodeURIComponent('ITHAL')}&am=${amount}&cu=INR`;
+                    const upiFallbackUrl = `upi://pay?pa=${targetUpiId}&pn=${encodeURIComponent('Moonbuy')}&am=${amount}&cu=INR`;
                     return jsonResponse({
                         success: true,
                         isFallback: true,
@@ -197,7 +197,7 @@ export default {
                     });
                 } catch (err) {
                     const targetUpiId = env.UPI_ID || 'aryaasokan901@oksbi';
-                    const upiFallbackUrl = `upi://pay?pa=${targetUpiId}&pn=${encodeURIComponent('ITHAL')}&am=${amount}&cu=INR`;
+                    const upiFallbackUrl = `upi://pay?pa=${targetUpiId}&pn=${encodeURIComponent('Moonbuy')}&am=${amount}&cu=INR`;
                     return jsonResponse({
                         success: true,
                         isFallback: true,

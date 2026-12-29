@@ -88,8 +88,8 @@ export default function MyOrdersPage() {
     return (
         <>
             <SEOHead
-                title="My Orders – ITHAL"
-                description="Track your ITHAL jewellery orders, packing, dispatch status, and order details."
+                title="My Orders – Moonbuy"
+                description="Track your Moonbuy jewellery orders, packing, dispatch status, and order details."
             />
 
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '80vh', padding: '3.5rem 0' }}>
@@ -278,7 +278,7 @@ export default function MyOrdersPage() {
                                 const isPaid = order.payment_status === 'paid' || order.payment_status === 'completed';
                                 const orderItems = Array.isArray(order.order_items) ? order.order_items : [];
                                 const supportMsg = encodeURIComponent(
-                                    `Hi ITHAL, I would like an update on my order #${order.order_number} (Phone: ${order.customer_phone || customerPhone}).`
+                                    `Hi Moonbuy, I would like an update on my order #${order.order_number} (Phone: ${order.customer_phone || customerPhone}).`
                                 );
 
                                 return (

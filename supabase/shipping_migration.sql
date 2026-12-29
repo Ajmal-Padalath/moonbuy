@@ -1,5 +1,5 @@
 -- ============================================================================
--- ITHAL (Shine Heaven) - Shipping Settings Migration
+-- Moonbuy (Shine Heaven) - Shipping Settings Migration
 -- Run this in Supabase Dashboard -> SQL Editor
 -- ============================================================================
 

@@ -5,9 +5,9 @@ import { RefreshCw, PackageX, Clock, CreditCard, MessageCircle, Mail } from 'luc
 export default function RefundPage() {
     return (
         <>
-            <SEOHead
-                title="Refund & Return Policy – ITHAL"
-                description="Read our 7-day refund, return, exchange, and damaged order replacement policy at ITHAL."
+            <Moonbuy
+                title="Refund & Return Policy – Moonbuy"
+                description="Read our 7-day refund, return, exchange, and damaged order replacement policy at Moonbuy."
             />
             <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh', padding: '4rem 0 6rem' }}>
                 <div className="container-luxury" style={{ maxWidth: '850px' }}>

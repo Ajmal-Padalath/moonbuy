@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import SEOHead from '@/components/common/SEOHead';
 export default function AboutPage() {
     return (<>
-      <SEOHead title="Our Story – ITHAL" description="Discover the heritage of ITHAL. We craft premium luxury imitation jewellery with a vision of timeless elegance."/>
+      <SEOHead title="Our Story – Moonbuy" description="Discover the heritage of Moonbuy. We craft premium luxury imitation jewellery with a vision of timeless elegance."/>
 
       <div style={{ backgroundColor: '#FAF9F7', minHeight: '100vh' }}>
         {/* Hero Section */}
@@ -14,7 +14,7 @@ export default function AboutPage() {
               ✦ Our Heritage ✦
             </motion.p>
             <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15 }} style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 300, color: 'white', lineHeight: 1.1 }}>
-              The Story of ITHAL
+              The Story of Moonbuy
             </motion.h1>
             <div className="gold-line" style={{ marginTop: '1.5rem' }}/>
           </div>
@@ -31,7 +31,7 @@ export default function AboutPage() {
                 </h2>
                 <div className="gold-line-left" style={{ marginBottom: '1.5rem' }}/>
                 <p style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem', color: '#555555', lineHeight: 1.8, marginBottom: '1.5rem' }}>
-                  Born out of a passion for luxury fashion and fine craftsmanship, <strong>ITHAL</strong> was established to redefine how modern women experience imitation jewellery. Our journey began with a simple belief: that luxury should be accessible without compromising on design, weight, and visual excellence.
+                  Born out of a passion for luxury fashion and fine craftsmanship, <strong>Moonbuy</strong> was established to redefine how modern women experience imitation jewellery. Our journey began with a simple belief: that luxury should be accessible without compromising on design, weight, and visual excellence.
                 </p>
                 <p style={{ fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem', color: '#555555', lineHeight: 1.8 }}>
                   Every necklace, earring, bracelet, and ring we curate represents weeks of meticulous planning, quality selection, and styling. We match the rich shine of 22k gold and the brilliance of fine-cut diamonds using advanced premium plating technologies and hand-selected stones, ensuring your piece sparkles with unmatched grandeur.

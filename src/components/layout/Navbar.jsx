@@ -11,7 +11,7 @@ import CartDrawer from '@/components/cart/CartDrawer';
 import AuthModal from '@/components/auth/AuthModal';
 
 const LOGO_TEXT = {
-  shine: 'ITHAL',
+  shine: 'Moonbuy',
   byArya: 'EVERYDAY ELEGANCE',
 };
 
@@ -102,7 +102,7 @@ export default function Navbar() {
               color: '#6E5A3A', fontSize: '0.7rem', letterSpacing: '0.16em',
               fontFamily: 'Poppins, sans-serif', textTransform: 'uppercase', fontWeight: 600
             }}>
-              &mdash;&nbsp;&nbsp;PREMIUM QUALITY JEWELS&nbsp;&nbsp;&mdash;
+              &mdash;&nbsp;&nbsp;Trending Produts&nbsp;&nbsp;&mdash;
             </div>
             <div className="hidden md:flex" style={{ gap: '2.5rem', alignItems: 'center', marginTop: 'auto' }}>
               <Link to="/" style={getLinkStyle('/')} onMouseEnter={e => e.currentTarget.style.color = '#A7804B'} onMouseLeave={e => { if (pathname !== '/') e.currentTarget.style.color = '#4A3828' }}>HOME</Link>
@@ -183,7 +183,7 @@ export default function Navbar() {
 
           {/* Center Logo */}
           <Link to="/" className="nav-logo-container shrink-0 relative md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 flex items-center justify-center z-10">
-            <img src="/logo-header.png" alt="ITHAL Logo" className="nav-logo" />
+            <img src="/logo-header.png" alt="Moonbuy Logo" className="nav-logo" />
           </Link>
 
           {/* Right Column (Announcement + Icons) */}

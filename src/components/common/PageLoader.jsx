@@ -15,7 +15,7 @@ export default function PageLoader() {
 
         {/* Brand Name */}
         <motion.p className="text-caption tracking-widest uppercase" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity }}>
-          ITHAL
+          Moonbuy
         </motion.p>
       </motion.div>
     </div>);
